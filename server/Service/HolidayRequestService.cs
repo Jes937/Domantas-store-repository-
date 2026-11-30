@@ -13,6 +13,10 @@ public class HolidayRequestService(UserDataBase db)
         if (request.EndDate < request.StartDate)
             throw new ArgumentException("End date must be on or after start date");
 
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (request.StartDate < HolidayNotice.EarliestStart(request.Account, request.StartDate, request.EndDate, today))
+            throw new ArgumentException("Too short notice. Main holiday needs 3 months notice, other holiday 1 month.");
+        
         var schedules = await db.GetTable<DatesDB>()
             .Where(x => x.UserId == userId)
             .ToListAsync();
@@ -41,6 +45,8 @@ public class HolidayRequestService(UserDataBase db)
             throw new ArgumentException("You have already applied for some of these days");
 
         var available = HolidayBalance.Available(request.Account, entries, requests, request.StartDate);
+        
+        available += HolidayAccrual.EarnedBetween(schedules, request.Account, today, request.StartDate);
 
         if (hours > available)
             throw new ArgumentException($"Not enough holiday on this account. You have {available:0.##} hours, this costs {hours:0.##}.");
