@@ -23,7 +23,7 @@ public class ScheduleController : ControllerBase
         User.IsInRole("Accountant") || User.IsInRole("SystemOwner")
         || User.FindFirst(ClaimTypes.NameIdentifier)?.Value == userId;
 
-    // Schedule for a given date 
+    // Schedule for a given date
     [HttpGet]
     public async Task<ActionResult<ScheduleVersion>> Get(string userId, DateOnly? date)
     {
@@ -56,19 +56,24 @@ public class ScheduleController : ControllerBase
         return Ok(history);
     }
 
-  
+    // Save a new version with start and end times per weekday
     [HttpPut("{effectiveFrom}")]
     [Authorize(Roles = "Accountant,SystemOwner")]
-    public async Task<IActionResult> Save(string userId, DateOnly effectiveFrom, ScheduleHours hours)
+    public async Task<IActionResult> Save(string userId, DateOnly effectiveFrom, ScheduleTimes times)
     {
         var user = await _userService.GetUserAsync(userId);
         if (user is null)
             return NotFound();
 
-        if (!HoursAreValid(hours))
-            return BadRequest("Hours must be between 0 and 24.");
-
-        await _scheduleService.SaveAsync(userId, effectiveFrom, hours);
+        try
+        {
+            await _scheduleService.SaveAsync(userId, effectiveFrom, times);
+        }
+        catch (ArgumentException ex)
+        {
+            // Bad times, for example a missing end or an end before the start
+            return BadRequest(ex.Message);
+        }
 
         return NoContent();
     }
@@ -84,18 +89,5 @@ public class ScheduleController : ControllerBase
             return NotFound();
 
         return NoContent();
-    }
-
-    private static bool HoursAreValid(ScheduleHours h)
-    {
-        decimal[] all = { h.Monday, h.Tuesday, h.Wednesday, h.Thursday, h.Friday, h.Saturday, h.Sunday };
-
-        foreach (var hours in all)
-        {
-            if (hours < 0 || hours > 24)
-                return false;
-        }
-
-        return true;
     }
 }
