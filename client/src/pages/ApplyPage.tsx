@@ -98,6 +98,7 @@ export function ApplyPage() {
                 <aside className="card apply-help">
                     <h2>Good to know</h2>
                     <ul>
+                        <li>Apply at least 1 month ahead (3 months for main holiday). The 6th week needs no notice.</li>
                         <li>You apply in whole days. Each day costs the hours from your work schedule (Mon–Thu 7.5 h, Fri 7 h for full time).</li>
                         <li>The accountant approves or rejects your request.</li>
                         <li>You can cancel a request while it is pending.</li>
