@@ -44,12 +44,40 @@ public class HolidayRequestService(UserDataBase db)
                               && r.StartDate <= request.EndDate && request.StartDate <= r.EndDate))
             throw new ArgumentException("You have already applied for some of these days");
 
-        var available = HolidayBalance.Available(request.Account, entries, requests, request.StartDate);
-        
-        available += HolidayAccrual.EarnedBetween(schedules, request.Account, today, request.StartDate);
+        var available = HolidayBalance.Available(
+            request.Account,
+            entries,
+            requests,
+            request.StartDate);
 
-        if (hours > available)
-            throw new ArgumentException($"Not enough holiday on this account. You have {available:0.##} hours, this costs {hours:0.##}.");
+        available += HolidayAccrual.EarnedBetween(
+            schedules,
+            request.Account,
+            today,
+            request.StartDate);
+
+        // Allow up to one week of holiday debt
+        const decimal maxDebtHours = 37m;
+
+        if (available - hours < -maxDebtHours)
+        {
+            throw new ArgumentException(
+                $"Holiday debt cannot exceed 1 week. Available: {available:0.##} hours, requested: {hours:0.##} hours.");
+        }
+
+        // Balance must be >= 0 on 31 August
+        var august31 = new DateOnly(request.StartDate.Year, 8, 31);
+
+        var balanceService = new BalanceService(db);
+
+        var augustBalance = (await balanceService.GetAsync(userId, august31))
+            .Single(x => x.Account == request.Account);
+
+        if (augustBalance.Hours - hours < 0)
+        {
+            throw new ArgumentException(
+                "Holiday balance must be 0 or higher on 31 August.");
+        }
 
         var row = new HolidayRequestDB
         {
