@@ -6,6 +6,7 @@ import {
     HolidayAccount,
     RequestStatus,
     type AccountBalance,
+    type DayTimes,
     type HolidayRequestSummary,
     type ScheduleVersion,
 } from "../api/Api";
@@ -52,6 +53,15 @@ function dayDate(iso?: string | null) {
 // 12.5 -> "12.50"
 function h(value: number) {
     return value.toFixed(2);
+}
+
+function hoursOf(day?: DayTimes) {
+    if (!day?.start || !day?.end) return 0;
+    const minutes = (time: string) => {
+        const [hh = 0, mm = 0] = time.split(":").map(Number);
+        return hh * 60 + mm;
+    };
+    return Math.max(0, (minutes(day.end) - minutes(day.start)) / 60);
 }
 
 // The dates for "Plan ahead": today, the 1st of every month, and 31 Aug
@@ -180,8 +190,8 @@ export function HomePage() {
     // ---------- Numbers for the cards ----------
 
     const today = toIso(new Date());
-    const hours = schedule?.hours;
-    const dayHours = WORKDAYS.map(d => ({ label: d.label, value: hours?.[d.key] ?? 0 }));
+    const times = schedule?.times;
+    const dayHours = WORKDAYS.map(d => ({ label: d.label, value: hoursOf(times?.[d.key]) }));
     const weekTotal = dayHours.reduce((sum, d) => sum + d.value, 0);
     const maxDay = Math.max(...dayHours.map(d => d.value), 1);
     const hoursPerDay = weekTotal / 5;
