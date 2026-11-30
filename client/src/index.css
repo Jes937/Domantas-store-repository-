@@ -1349,3 +1349,396 @@ h1 {
 .logout-button {
   height: 36px;
 }
+
+/* ---------- Shared extras (My requests, Apply) ---------- */
+
+/* Heading with a button on the right */
+.page-header-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-header-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* A link that looks like a button */
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.btn-link:hover {
+  color: #ffffff;
+}
+
+.btn-small {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* Green "it worked" message */
+.notice {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e7f6ec;
+  color: var(--success);
+  font-size: 14px;
+}
+
+.card-empty {
+  margin: 0;
+  padding: 20px 24px;
+  color: var(--text-muted);
+}
+
+.request-reason {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+/* ---------- Apply page ---------- */
+.apply-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+  max-width: 1000px;
+}
+
+.apply-form {
+  flex: 2 1 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.apply-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.apply-accounts {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.apply-accounts legend {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.apply-account {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid #c3ccd3;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.apply-account input {
+  position: absolute;
+  opacity: 0;
+}
+
+.apply-account span {
+  font-weight: 600;
+}
+
+.apply-account small {
+  font-family: "Geist Mono", monospace;
+  color: var(--text-muted);
+}
+
+.apply-account.selected {
+  border-color: var(--accent);
+  background: #e3f1f6;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.apply-account:focus-within {
+  outline: 2px solid var(--accent-light);
+}
+
+.apply-help {
+  flex: 1 1 260px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.apply-help ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- Team calendar ---------- */
+.cal-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.cal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #eef1f4;
+}
+
+.cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cal-nav strong {
+  min-width: 140px;
+  text-align: center;
+  font-size: 15px;
+}
+
+.cal-arrow {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+}
+
+.cal-summary {
+  margin: 0;
+  padding: 10px 20px;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: #fafbfc;
+  border-bottom: 1px solid #eef1f4;
+}
+
+.cal-summary strong {
+  font-family: "Geist Mono", monospace;
+  color: var(--text);
+}
+
+/* Legend colours */
+.cal-legend-holiday { background: var(--accent); }
+.cal-legend-weekend { background: #e9edf0; }
+.cal-legend-today { background: #d7eef6; border: 1px solid var(--accent-light); }
+
+.cal-scroll {
+  overflow-x: auto;
+}
+
+.cal-grid {
+  display: flex;
+  flex-direction: column;
+  min-width: max-content;
+}
+
+/* Every row is its own grid with the same columns */
+.cal-row {
+  display: grid;
+  min-height: 44px;
+  border-bottom: 1px solid #f0f2f5;
+}
+
+.cal-row:hover .cal-name {
+  background: #fafbfc;
+}
+
+/* Name column stays visible when scrolling sideways */
+.cal-name {
+  grid-column: 1;
+  grid-row: 1;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  background: var(--surface);
+  border-right: 1px solid #eef1f4;
+  font-size: 14px;
+}
+
+.cal-avatar {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 999px;
+  background: #d7eef6;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cal-person {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.cal-person span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-person small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* Your own row */
+.cal-me .cal-name {
+  font-weight: 600;
+}
+
+.cal-me .cal-avatar {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* Day columns */
+.cal-cell {
+  border-left: 1px solid #f4f6f8;
+}
+
+.cal-weekend {
+  background: repeating-linear-gradient(135deg, #f3f5f7 0 4px, #e9edf0 4px 8px);
+}
+
+.cal-today {
+  background: #eef7fb;
+  box-shadow: inset 1px 0 0 var(--accent-light), inset -1px 0 0 var(--accent-light);
+}
+
+/* Header row */
+.cal-head-row {
+  min-height: 48px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cal-head-row .cal-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.cal-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+
+.cal-head small {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.cal-head span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cal-today.cal-head span {
+  color: var(--accent);
+}
+
+/* Holiday bar across the days */
+.cal-bar {
+  align-self: center;
+  z-index: 1;
+  height: 26px;
+  margin: 0 3px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(14, 26, 34, 0.15);
+}
+
+/* Bottom row: how many are away */
+.cal-foot {
+  min-height: 40px;
+  border-bottom: 0;
+  background: #fafbfc;
+}
+
+.cal-foot .cal-name {
+  background: #fafbfc;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cal-foot .cal-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cal-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Geist Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  background: #e3f1f6;
+  color: var(--accent-dark);
+}
+
+.cal-count.mid {
+  background: #fff1d6;
+  color: #8a4b00;
+}
+
+.cal-count.high {
+  background: #fef1f0;
+  color: var(--danger);
+}
+
+.cal-count.zero {
+  background: transparent;
+  color: #c3ccd3;
+}
