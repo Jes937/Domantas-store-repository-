@@ -10,12 +10,16 @@ const DAYS = [
 ] as const;
 
 type Day = (typeof DAYS)[number];
-type Hours = Record<Day, number>;
+
+// "HH:mm" strings. Both null/empty = day off
+type DayTimes = { start: string | null; end: string | null };
+type Times = Record<Day, DayTimes>;
+type FormTimes = Record<Day, { start: string; end: string }>;
 
 type Version = {
     effectiveFrom: string | null;
     validUntil: string | null;
-    hours: Hours;
+    times: Times;
 };
 
 type Week = {
@@ -35,16 +39,15 @@ const LABELS: Record<Day, string> = {
     sunday: "Sunday",
 };
 
-const emptyForm: Record<Day, string> = {
-    monday: "",
-    tuesday: "",
-    wednesday: "",
-    thursday: "",
-    friday: "",
-    saturday: "",
-    sunday: "",
+const emptyForm: FormTimes = {
+    monday: { start: "", end: "" },
+    tuesday: { start: "", end: "" },
+    wednesday: { start: "", end: "" },
+    thursday: { start: "", end: "" },
+    friday: { start: "", end: "" },
+    saturday: { start: "", end: "" },
+    sunday: { start: "", end: "" },
 };
-
 
 // Turns an API error into a readable message
 function errorText(e: unknown) {
@@ -78,6 +81,27 @@ function fmt(iso: string) {
     });
 }
 
+// Time
+function toMinutes(time: string | null | undefined) {
+    if (!time) return null;
+
+    const [h = NaN, m = NaN] = time.split(":").map(Number);
+
+    if (Number.isNaN(h) || Number.isNaN(m)) return null;
+
+    return h * 60 + m;
+}
+
+// Hours worked for one day, 0 if the day is off or invalid
+function dayHours(t: { start: string | null; end: string | null }) {
+    const s = toMinutes(t.start);
+    const e = toMinutes(t.end);
+
+    if (s === null || e === null || e <= s) return 0;
+
+    return (e - s) / 60;
+}
+
 function sumHours(values: number[]) {
     let total = 0;
 
@@ -88,11 +112,14 @@ function sumHours(values: number[]) {
     return Math.round(total * 100) / 100;
 }
 
-function toForm(h: Hours) {
-    const form = {} as Record<Day, string>;
+function toForm(times: Times) {
+    const form = {} as FormTimes;
 
     for (const d of DAYS) {
-        form[d] = String(h[d]);
+        form[d] = {
+            start: times[d]?.start ?? "",
+            end: times[d]?.end ?? "",
+        };
     }
 
     return form;
@@ -120,7 +147,7 @@ export default function SchedulePage() {
     const [version, setVersion] = useState<Version | null>(null);
     const [week, setWeek] = useState<Week | null>(null);
     const [history, setHistory] = useState<Version[]>([]);
-    const [form, setForm] = useState<Record<Day, string>>(emptyForm);
+    const [form, setForm] = useState<FormTimes>(emptyForm);
     const [validFrom, setValidFrom] = useState(todayIso());
     const [error, setError] = useState<string | null>(null);
     const [message, setMessage] = useState<string | null>(null);
@@ -143,7 +170,7 @@ export default function SchedulePage() {
             setVersion(v);
             setWeek(w);
             setHistory(h);
-            setForm(toForm(v.hours));
+            setForm(toForm(v.times));
             setValidFrom(v.effectiveFrom ?? date);
         } catch (e) {
             setError(errorText(e));
@@ -175,16 +202,33 @@ export default function SchedulePage() {
         }
     }
 
-    function dayError(d: Day) {
-        const text = form[d].trim();
-        const n = Number(text);
+    function setTime(d: Day, field: "start" | "end", value: string) {
+        setForm({ ...form, [d]: { ...form[d], [field]: value } });
+    }
 
-        if (text === "" || Number.isNaN(n)) {
-            return LABELS[d] + " needs a number.";
+    function clearDay(d: Day) {
+        setForm({ ...form, [d]: { start: "", end: "" } });
+    }
+
+    function dayError(d: Day) {
+        const { start, end } = form[d];
+
+        // Both empty = day off
+        if (start === "" && end === "") return null;
+
+        if (start === "" || end === "") {
+            return LABELS[d] + " needs both a start and an end time.";
         }
 
-        if (n < 0 || n > 24) {
-            return LABELS[d] + " must be between 0 and 24 hours.";
+        const s = toMinutes(start);
+        const e = toMinutes(end);
+
+        if (s === null || e === null) {
+            return LABELS[d] + " has an invalid time.";
+        }
+
+        if (e <= s) {
+            return LABELS[d] + " must end after it starts.";
         }
 
         return null;
@@ -207,7 +251,7 @@ export default function SchedulePage() {
             return;
         }
 
-        const hours = {} as Hours;
+        const times = {} as Times;
 
         for (const d of DAYS) {
             const problem = dayError(d);
@@ -217,7 +261,9 @@ export default function SchedulePage() {
                 return;
             }
 
-            hours[d] = Number(form[d]);
+            const { start, end } = form[d];
+
+            times[d] = start === "" ? { start: null, end: null } : { start, end };
         }
 
         setBusy(true);
@@ -225,7 +271,7 @@ export default function SchedulePage() {
         setMessage(null);
 
         try {
-            await api.schedule.scheduleSave(userId, validFrom, hours);
+            await api.schedule.scheduleSave(userId, validFrom, times);
 
             setMessage("Saved. Applies from " + fmt(validFrom) + ".");
 
@@ -271,7 +317,7 @@ export default function SchedulePage() {
         }
     }
 
-    const total = sumHours(DAYS.map((d) => Number(form[d]) || 0));
+    const total = sumHours(DAYS.map((d) => dayHours(form[d])));
 
     return (
         <main className="schedule">
@@ -281,7 +327,7 @@ export default function SchedulePage() {
                 <h1>Work schedule</h1>
 
                 <p className="schedule-sub">
-                    Hours per week
+                    Working hours per week
                 </p>
 
                 <div className="schedule-nav">
@@ -351,29 +397,70 @@ export default function SchedulePage() {
                         void save();
                     }}
                 >
-                    <p className="schedule-hint">Hours per day, between 0 and 24.</p>
+                    <p className="schedule-hint">
+                        Start and end time per day. Leave both empty for a day off.
+                    </p>
 
                     <div className="schedule-grid">
                         {DAYS.map((d) => {
                             const bad = dayError(d) !== null;
+                            const inputClass = bad
+                                ? "schedule-input schedule-input--invalid"
+                                : "schedule-input";
+                            const hours = sumHours([dayHours(form[d])]);
 
                             return (
-                                <label key={d} className="schedule-field">
+                                <div key={d} className="schedule-field">
                                     <span>{LABELS[d]}</span>
 
-                                    <input
-                                        type="number"
-                                        inputMode="decimal"
-                                        min={0}
-                                        max={24}
-                                        step={0.25}
-                                        disabled={!canEdit}
-                                        className={bad ? "schedule-input schedule-input--invalid" : "schedule-input"}
-                                        aria-invalid={bad}
-                                        value={form[d]}
-                                        onChange={(e) => setForm({ ...form, [d]: e.target.value })}
-                                    />
-                                </label>
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: 8,
+                                            flexWrap: "wrap",
+                                        }}
+                                    >
+                                        <input
+                                            type="time"
+                                            step={900}
+                                            aria-label={LABELS[d] + " start"}
+                                            disabled={!canEdit}
+                                            className={inputClass}
+                                            aria-invalid={bad}
+                                            value={form[d].start}
+                                            onChange={(e) => setTime(d, "start", e.target.value)}
+                                        />
+
+                                        <span>–</span>
+
+                                        <input
+                                            type="time"
+                                            step={900}
+                                            aria-label={LABELS[d] + " end"}
+                                            disabled={!canEdit}
+                                            className={inputClass}
+                                            aria-invalid={bad}
+                                            value={form[d].end}
+                                            onChange={(e) => setTime(d, "end", e.target.value)}
+                                        />
+
+                                        <small style={{ minWidth: 40 }}>
+                                            {hours > 0 ? hours + " h" : ""}
+                                        </small>
+
+                                        {canEdit && (form[d].start || form[d].end) && (
+                                            <button
+                                                type="button"
+                                                className="schedule-btn schedule-btn--ghost"
+                                                aria-label={"Clear " + LABELS[d]}
+                                                onClick={() => clearDay(d)}
+                                            >
+                                                ✕
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
                             );
                         })}
                     </div>
@@ -441,7 +528,7 @@ export default function SchedulePage() {
                                     {rangeText(h)}
                                 </button>
 
-                                <span>{sumHours(DAYS.map((d) => h.hours[d]))} h / week</span>
+                                <span>{sumHours(DAYS.map((d) => dayHours(h.times[d]))) } h / week</span>
                             </li>
                         ))}
                     </ul>

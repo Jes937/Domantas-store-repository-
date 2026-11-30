@@ -6,11 +6,16 @@ import { api } from "../api/client";
 import { getCurrentUser } from "../auth";
 import { AddEmployeePanel } from "../components/AddEmployeePanel";
 
-type Version = {
-    effectiveFrom: string | null;
-    hours: Record<string, number>;
+type DayTimes = {
+    start: string | null;
+    end: string | null;
 };
 
+type Version = {
+    effectiveFrom: string | null;
+    validUntil: string | null;
+    times: Record<string, DayTimes>;
+};
 type SchedulesByUser = Record<string, Version[]>;
 
 const WEEKDAY_KEYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -41,13 +46,40 @@ function findActiveVersion(versions: Version[], date: Date) {
     return started.reduce((newest, v) => (v.effectiveFrom! > newest.effectiveFrom! ? v : newest));
 }
 
+function toMinutes(time: string | null | undefined) {
+    if (!time) return null;
+
+    const [h = NaN, m = NaN] = time.split(":").map(Number);
+
+    if (Number.isNaN(h) || Number.isNaN(m)) {
+        return null;
+    }
+
+    return h * 60 + m;
+}
+
 function getHoursOn(versions: Version[], date: Date) {
     const version = findActiveVersion(versions, date);
     const weekday = WEEKDAY_KEYS[date.getDay()];
 
-    if (!version || !weekday) return 0;
+    if (!version || !weekday) {
+        return 0;
+    }
 
-    return version.hours[weekday] ?? 0;
+    const day = version.times?.[weekday];
+
+    if (!day) {
+        return 0;
+    }
+
+    const start = toMinutes(day.start);
+    const end = toMinutes(day.end);
+
+    if (start === null || end === null || end <= start) {
+        return 0;
+    }
+
+    return (end - start) / 60;
 }
 
 const weekdayName = (day: Date) => day.toLocaleDateString("en-GB", { weekday: "short" });
