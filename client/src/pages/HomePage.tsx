@@ -6,7 +6,6 @@ import {
     HolidayAccount,
     RequestStatus,
     type AccountBalance,
-    type DayTimes,
     type HolidayRequestSummary,
     type ScheduleVersion,
 } from "../api/Api";
@@ -20,8 +19,6 @@ const WORKDAYS = [
     { key: "thursday", label: "Thu" },
     { key: "friday", label: "Fri" },
 ] as const;
-
-// ---------- Small helpers ----------
 
 // "Good morning" / "Good afternoon" / "Good evening"
 function greeting() {
@@ -50,18 +47,17 @@ function dayDate(iso?: string | null) {
     return new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 }
 
+// "08:00" and "15:30" -> 7.5 (0 if a time is missing)
+function hoursBetween(start?: string | null, end?: string | null) {
+    if (!start || !end) return 0;
+    const [sh = 0, sm = 0] = start.split(":").map(Number);
+    const [eh = 0, em = 0] = end.split(":").map(Number);
+    return Math.max(0, (eh * 60 + em - (sh * 60 + sm)) / 60);
+}
+
 // 12.5 -> "12.50"
 function h(value: number) {
     return value.toFixed(2);
-}
-
-function hoursOf(day?: DayTimes) {
-    if (!day?.start || !day?.end) return 0;
-    const minutes = (time: string) => {
-        const [hh = 0, mm = 0] = time.split(":").map(Number);
-        return hh * 60 + mm;
-    };
-    return Math.max(0, (minutes(day.end) - minutes(day.start)) / 60);
 }
 
 // The dates for "Plan ahead": today, the 1st of every month, and 31 Aug
@@ -80,8 +76,6 @@ function planDates() {
     dates.push({ iso: toIso(end), label: "31 Aug" });
     return dates;
 }
-
-// ---------- The ring ----------
 
 // Draws one ring: free (blue), planned (orange) and used (grey) as parts of "total"
 const CIRCLE = 2 * Math.PI * 50;
@@ -190,8 +184,9 @@ export function HomePage() {
     // ---------- Numbers for the cards ----------
 
     const today = toIso(new Date());
+    // The schedule now has start and end times ("08:00"–"15:30"), so work out the hours per day
     const times = schedule?.times;
-    const dayHours = WORKDAYS.map(d => ({ label: d.label, value: hoursOf(times?.[d.key]) }));
+    const dayHours = WORKDAYS.map(d => ({ label: d.label, value: hoursBetween(times?.[d.key]?.start, times?.[d.key]?.end) }));
     const weekTotal = dayHours.reduce((sum, d) => sum + d.value, 0);
     const maxDay = Math.max(...dayHours.map(d => d.value), 1);
     const hoursPerDay = weekTotal / 5;
