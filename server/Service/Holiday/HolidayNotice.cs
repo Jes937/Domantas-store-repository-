@@ -13,5 +13,8 @@ public static class HolidayNotice
     }
     
     private static bool IsMainHoliday(DateOnly start, DateOnly end) =>
-        start.Year == end.Year && start.Month == end.Month;
+        start.Year == end.Year 
+        && start.Month >= 5 
+        && end.Month <= 9 
+        && end.DayNumber - start.DayNumber >= 14;
 }
