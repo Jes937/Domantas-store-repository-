@@ -12,7 +12,11 @@ public class HolidayCalculatorTests
     {
         UserId = "test",
         EffectiveFrom = Monday,
-        Monday = 7.5m, Tuesday = 7.5m, Wednesday = 7.5m, Thursday = 7.5m, Friday = 7m
+        MondayStart = "08:00", MondayEnd = "15:30",
+        TuesdayStart = "08:00", TuesdayEnd = "15:30",
+        WednesdayStart = "08:00", WednesdayEnd = "15:30",
+        ThursdayStart = "08:00", ThursdayEnd = "15:30",
+        FridayStart = "08:00", FridayEnd = "15:00"
     };
     
     [Fact]
@@ -51,7 +55,9 @@ public class HolidayCalculatorTests
         {
             UserId = "test",
             EffectiveFrom = Monday,
-            Monday = 7.5m, Tuesday = 7.5m, Wednesday = 7.5m
+            MondayStart = "08:00", MondayEnd = "15:30",
+            TuesdayStart = "08:00", TuesdayEnd = "15:30",
+            WednesdayStart = "08:00", WednesdayEnd = "15:30"
         };
         
         var hours = HolidayCalculator.HoursFor(Monday, Friday, [partTime], []);

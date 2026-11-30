@@ -88,12 +88,18 @@ export interface RejectHolidayRequest {
   reason?: string;
 }
 
-export interface TeamHolidayCalendarItem {
+export interface TeamCalendarEmployee {
+  userId?: string;
   userName?: string;
+  days?: TeamCalendarDay[];
+}
+
+export interface TeamCalendarDay {
   /** @format date */
-  startDate?: string;
-  /** @format date */
-  endDate?: string;
+  date?: string;
+  start?: string | null;
+  end?: string | null;
+  isHoliday?: boolean;
 }
 
 export interface ScheduleVersion {
@@ -101,24 +107,22 @@ export interface ScheduleVersion {
   effectiveFrom?: string | null;
   /** @format date */
   validUntil?: string | null;
-  hours?: ScheduleHours;
+  times?: ScheduleTimes;
 }
 
-export interface ScheduleHours {
-  /** @format decimal */
-  monday?: number;
-  /** @format decimal */
-  tuesday?: number;
-  /** @format decimal */
-  wednesday?: number;
-  /** @format decimal */
-  thursday?: number;
-  /** @format decimal */
-  friday?: number;
-  /** @format decimal */
-  saturday?: number;
-  /** @format decimal */
-  sunday?: number;
+export interface ScheduleTimes {
+  monday?: DayTimes;
+  tuesday?: DayTimes;
+  wednesday?: DayTimes;
+  thursday?: DayTimes;
+  friday?: DayTimes;
+  saturday?: DayTimes;
+  sunday?: DayTimes;
+}
+
+export interface DayTimes {
+  start?: string | null;
+  end?: string | null;
 }
 
 export interface UserSummary {
@@ -629,10 +633,19 @@ export class Api<
      * @request GET:/api/holiday-requests/calendar
      * @secure
      */
-    holidayRequestGetCalendar: (params: RequestParams = {}) =>
-      this.request<TeamHolidayCalendarItem[], any>({
+    holidayRequestGetCalendar: (
+      query?: {
+        /** @format int32 */
+        year?: number;
+        /** @format int32 */
+        month?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<TeamCalendarEmployee[], any>({
         path: `/api/holiday-requests/calendar`,
         method: "GET",
+        query: query,
         secure: true,
         format: "json",
         ...params,
@@ -692,7 +705,7 @@ export class Api<
     scheduleSave: (
       userId: string,
       effectiveFrom: string,
-      data: ScheduleHours,
+      data: ScheduleTimes,
       params: RequestParams = {},
     ) =>
       this.request<Blob, any>({

@@ -79,17 +79,20 @@
 
 /* One box per weekday */
 .schedule-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
+
 
 .schedule-field {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     font-size: 14px;
     font-weight: 500;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f0f2f5;
 }
 
 .schedule-input {
