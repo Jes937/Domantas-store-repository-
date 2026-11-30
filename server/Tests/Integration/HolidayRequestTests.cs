@@ -15,7 +15,7 @@ public class HolidayRequestTests : IClassFixture<ApiFactory>
     
     private static DateOnly NextMonday()
     {
-        var day = DateOnly.FromDateTime(DateTime.Today).AddDays(14);
+        var day = DateOnly.FromDateTime(DateTime.Today).AddDays(35);
         while (day.DayOfWeek != DayOfWeek.Monday)
             day = day.AddDays(1);
         return day;
