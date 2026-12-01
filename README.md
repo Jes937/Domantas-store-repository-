@@ -73,6 +73,7 @@ There are three roles. Every person has an Employee account. There is exactly on
 | `GET /api/weeks` | Logged in users |
 | `POST /api/holiday-requests` | Logged in users (always for themselves) |
 | `GET /api/balance` (+ `?date=` for a future date) | Logged in users (always their own) |
+| `GET /api/holiday-requests/main-holiday` | Logged in users (always their own) |
 | `GET /api/holiday-requests/pending` | Accountant |
 | `POST /api/holiday-requests/{id}/approve` / `reject` | Accountant |
 | `GET /api/users/{userId}/schedule` (+ `/history`) | The user themself, Accountant, System owner |
@@ -87,7 +88,7 @@ The rules are tested in `server/Tests/Integration/AuthorizationTests.cs`.
 ### Test users (development only)
 Created when the API runs in Development with an empty database. Password for all: `Password123`
 
-Each test user also gets a full time work schedule (Mon-Thu 7.5, Fri 7 = 37 hours) starting today, and 185 hours on Weeks 1-5 and 37 hours on Week 6.
+Each test user also gets a full time work schedule (Mon-Thu 08:00-15:30, Fri 08:00-15:00 = 37 hours) and started 1 September the year before the current holiday year. Holiday is earned for every month they have worked, the same way the monthly job does.
 
 | Email | Role |
 |---|---|
@@ -95,6 +96,10 @@ Each test user also gets a full time work schedule (Mon-Thu 7.5, Fri 7 = 37 hour
 | accountant@businessesbjerg.com | Accountant |
 | owner@businessesbjerg.com | System owner |
 
+## Assumptions
+
+- A request counts as main holiday if one request covers at least 3 weeks and lies fully between 1 May and 30 September.
+- Main holiday needs 3 months notice, other holiday 1 month. The 6th week has no notice.
 
 ## UI guide (frontend)
 

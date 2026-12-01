@@ -7,6 +7,7 @@ import {
     RequestStatus,
     type AccountBalance,
     type HolidayRequestSummary,
+    type MainHolidayStatus,
     type ScheduleVersion,
 } from "../api/Api";
 import { getCurrentUser } from "../auth";
@@ -122,6 +123,7 @@ export function HomePage() {
     const [plan] = useState(planDates);
     const [planHours, setPlanHours] = useState<number[]>([]);
     const [picked, setPicked] = useState(Math.min(2, plan.length - 1));
+    const [mainHoliday, setMainHoliday] = useState<MainHolidayStatus | null>(null);
 
     // Check that the API is running (only shows something if it is not)
     useEffect(() => {
@@ -153,6 +155,15 @@ export function HomePage() {
             .catch(() => setPlanHours([]));
     }, [plan]);
 
+    function loadMainHoliday() {
+        api.holidayRequest
+            .holidayRequestGetMainHoliday()
+            .then(res => setMainHoliday(res.data))
+            .catch(() => setMainHoliday(null));
+    }
+
+    useEffect(loadMainHoliday, []);
+
     // My holiday requests
     useEffect(() => {
         void loadRequests();
@@ -176,6 +187,7 @@ export function HomePage() {
             await loadRequests();
             const res = await api.balance.balanceGet();
             setBalance(res.data);
+            loadMainHoliday();
         } catch {
             setApiError("Could not cancel the request");
         }
@@ -248,6 +260,14 @@ export function HomePage() {
 
             {apiError && <div className="alert">{apiError}</div>}
             {balanceError && <div className="alert">{balanceError}</div>}
+
+            {mainHoliday && !mainHoliday.planned && (
+                <div className="alert">
+                    You have not planned your main holiday for summer {mainHoliday.year}.
+                    Everyone has the right to 3 weeks in a row between 1 May and 30 September.{" "}
+                    <Link to="/apply">Apply now</Link>
+                </div>
+            )}
 
             {/* Top row: balance on the left, next holiday + transfer on the right */}
             <div className="overview-top">
