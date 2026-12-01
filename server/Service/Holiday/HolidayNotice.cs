@@ -19,5 +19,8 @@ public static class HolidayNotice
         && end.Month <= 9 
         && end.DayNumber - start.DayNumber >= 14;
     
-    public static bool MainHolidayPlanned(IEnumerable<HolidayRequestDB> requests, int year) => false;
+    public static bool MainHolidayPlanned(IEnumerable<HolidayRequestDB> requests, int year) =>
+        requests.Any(r => (r.Status == RequestStatus.Pending || r.Status == RequestStatus.Approved)
+                          && r.StartDate.Year == year
+                          && IsMainHoliday(r.StartDate, r.EndDate));
 }
