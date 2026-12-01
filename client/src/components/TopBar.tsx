@@ -13,6 +13,7 @@ function getBreadcrumb(path: string, adminSection: string): [string, string] {
     if (path === "/employees") return [adminSection, "Employees"];
     if (path === "/approvals") return [adminSection, "Approve holiday"];
     if (path === "/rules") return [adminSection, "Global rules"];
+    if (path === "/holidays") return [adminSection,"Holidays"];
     if (path.startsWith("/users/")) return ["Employees", "Work schedule"];
     if (path === "/policy") return ["Help", "Holiday policy"];
     return ["Holiday Planner", "Page not found"];
