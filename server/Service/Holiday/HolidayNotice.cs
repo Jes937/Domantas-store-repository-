@@ -1,3 +1,4 @@
+using Infrastructure;
 using Infrastructure.Enums;
 
 namespace Service.Holiday;
@@ -17,4 +18,6 @@ public static class HolidayNotice
         && start.Month >= 5 
         && end.Month <= 9 
         && end.DayNumber - start.DayNumber >= 14;
+    
+    public static bool MainHolidayPlanned(IEnumerable<HolidayRequestDB> requests, int year) => false;
 }
