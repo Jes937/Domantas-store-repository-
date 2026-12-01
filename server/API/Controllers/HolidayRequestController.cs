@@ -75,6 +75,12 @@ public class HolidayRequestController(
     {
         return Ok(await holidayRequestService.GetOwnAsync(CurrentUserId));
     }
+    
+    [HttpGet("main-holiday")]
+    public async Task<ActionResult<MainHolidayStatus>> GetMainHoliday()
+    {
+        return Ok(await holidayRequestService.GetMainHolidayAsync(CurrentUserId));
+    }
 
     [HttpPost("{id}/cancel")]
     public async Task<IActionResult> Cancel(string id)

@@ -34,3 +34,5 @@ public record TeamHolidayCalendarItem(
 public record RejectHolidayRequest(
     string Reason
 );
+
+public record MainHolidayStatus(int Year, bool Planned);
