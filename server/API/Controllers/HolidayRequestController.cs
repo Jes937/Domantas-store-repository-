@@ -9,7 +9,9 @@ namespace API.Controllers;
 [ApiController]
 [Route("api/holiday-requests")]
 [Authorize]
-public class HolidayRequestController(HolidayRequestService holidayRequestService) : ControllerBase
+public class HolidayRequestController(
+    HolidayRequestService holidayRequestService,
+    WorkScheduleService workScheduleService) : ControllerBase
 {
     private string CurrentUserId => User.FindFirst(ClaimTypes.NameIdentifier)!.Value;
 
@@ -30,7 +32,7 @@ public class HolidayRequestController(HolidayRequestService holidayRequestServic
             return BadRequest(ex.Message);
         }
     }
-    
+
     [HttpGet("pending")]
     [Authorize(Roles = "Accountant")]
     public async Task<ActionResult<List<PendingRequest>>> GetPending()
@@ -53,27 +55,20 @@ public class HolidayRequestController(HolidayRequestService holidayRequestServic
         }
     }
 
-[HttpPost("{id}/reject")]
-[Authorize(Roles = "Accountant")]
-public async Task<IActionResult> Reject(
-    string id,
-    RejectHolidayRequest request)
-{
-    try
+    [HttpPost("{id}/reject")]
+    [Authorize(Roles = "Accountant")]
+    public async Task<IActionResult> Reject(string id, RejectHolidayRequest request)
     {
-        await holidayRequestService.RejectAsync(
-            id,
-            CurrentUserId,
-            request.Reason
-        );
-
-        return NoContent();
+        try
+        {
+            await holidayRequestService.RejectAsync(id, CurrentUserId, request.Reason);
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
-    catch (ArgumentException ex)
-    {
-        return BadRequest(ex.Message);
-    }
-}
 
     [HttpGet("mine")]
     public async Task<ActionResult<List<HolidayRequestSummary>>> GetMine()
@@ -99,25 +94,36 @@ public async Task<IActionResult> Reject(
         }
     }
 
-[HttpGet("approved")]
-[Authorize(Roles = "Accountant")]
-public async Task<ActionResult<List<PendingRequest>>> GetApproved()
-{
-    return Ok(await holidayRequestService.GetApprovedAsync());
-}
+    [HttpGet("approved")]
+    [Authorize(Roles = "Accountant")]
+    public async Task<ActionResult<List<PendingRequest>>> GetApproved()
+    {
+        return Ok(await holidayRequestService.GetApprovedAsync());
+    }
 
-[HttpPost("{id}/cancel-approved")]
-[Authorize(Roles = "Accountant")]
-public async Task<IActionResult> CancelApproved(string id)
-{
-    try
+    [HttpPost("{id}/cancel-approved")]
+    [Authorize(Roles = "Accountant")]
+    public async Task<IActionResult> CancelApproved(string id)
     {
-        await holidayRequestService.CancelApprovedAsync(id);
-        return NoContent();
+        try
+        {
+            await holidayRequestService.CancelApprovedAsync(id);
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
-    catch (ArgumentException ex)
+
+
+    [HttpGet("calendar")]
+    public async Task<ActionResult<List<TeamCalendarEmployee>>> GetCalendar(
+        [FromQuery] int year, [FromQuery] int month)
     {
-        return BadRequest(ex.Message);
+        if (year < 2000 || year > 2100 || month < 1 || month > 12)
+            return BadRequest("Invalid year or month.");
+
+        return Ok(await workScheduleService.GetTeamCalendarAsync(year, month));
     }
-}
 }

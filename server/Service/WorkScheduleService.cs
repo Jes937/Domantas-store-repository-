@@ -1,4 +1,5 @@
 ﻿using Infrastructure;
+using Infrastructure.Enums;
 using LinqToDB;
 using LinqToDB.Async;
 
@@ -50,19 +51,30 @@ public class WorkScheduleService
     }
 
     // Create a new period
-    public async Task SaveAsync(string userId, DateOnly effectiveFrom, ScheduleHours hours)
+    public async Task SaveAsync(string userId, DateOnly effectiveFrom, ScheduleTimes times)
     {
+        var error = times.Validate();
+        if (error != null)
+            throw new ArgumentException(error);
+
         var row = new DatesDB
         {
             UserId = userId,
             EffectiveFrom = effectiveFrom,
-            Monday = hours.Monday,
-            Tuesday = hours.Tuesday,
-            Wednesday = hours.Wednesday,
-            Thursday = hours.Thursday,
-            Friday = hours.Friday,
-            Saturday = hours.Saturday,
-            Sunday = hours.Sunday
+            MondayStart = Clean(times.Monday.Start),
+            MondayEnd = Clean(times.Monday.End),
+            TuesdayStart = Clean(times.Tuesday.Start),
+            TuesdayEnd = Clean(times.Tuesday.End),
+            WednesdayStart = Clean(times.Wednesday.Start),
+            WednesdayEnd = Clean(times.Wednesday.End),
+            ThursdayStart = Clean(times.Thursday.Start),
+            ThursdayEnd = Clean(times.Thursday.End),
+            FridayStart = Clean(times.Friday.Start),
+            FridayEnd = Clean(times.Friday.End),
+            SaturdayStart = Clean(times.Saturday.Start),
+            SaturdayEnd = Clean(times.Saturday.End),
+            SundayStart = Clean(times.Sunday.Start),
+            SundayEnd = Clean(times.Sunday.End)
         };
 
         await _db.InsertOrReplaceAsync(row);
@@ -78,6 +90,58 @@ public class WorkScheduleService
         return deleted > 0;
     }
 
+    // All employees with their schedule and holiday for one month
+    public async Task<List<TeamCalendarEmployee>> GetTeamCalendarAsync(int year, int month)
+    {
+        var first = new DateOnly(year, month, 1);
+        var last = first.AddMonths(1).AddDays(-1);
+
+        var users = await _db.GetTable<UserDB>().ToListAsync();
+
+        var holidays = await _db.GetTable<HolidayRequestDB>()
+            .Where(r => r.Status == RequestStatus.Approved
+                        && r.StartDate <= last
+                        && r.EndDate >= first)
+            .ToListAsync();
+
+        var result = new List<TeamCalendarEmployee>();
+
+        foreach (var user in users)
+        {
+            // Load the user's schedule
+            var versions = (await GetHistoryAsync(user.UserId))
+                .Where(v => v.EffectiveFrom != null)
+                .OrderBy(v => v.EffectiveFrom)
+                .ToList();
+
+            var userHolidays = holidays.Where(h => h.UserId == user.UserId).ToList();
+
+            var employee = new TeamCalendarEmployee
+            {
+                UserId = user.UserId,
+                UserName = user.UserName
+            };
+
+            for (var day = first; day <= last; day = day.AddDays(1))
+            {
+                var version = versions.LastOrDefault(v => v.EffectiveFrom <= day);
+                var times = version?.Times.ForDay(day.DayOfWeek);
+
+                employee.Days.Add(new TeamCalendarDay
+                {
+                    Date = day,
+                    Start = times?.Start,
+                    End = times?.End,
+                    IsHoliday = userHolidays.Any(h => day >= h.StartDate && day <= h.EndDate)
+                });
+            }
+
+            result.Add(employee);
+        }
+
+        return result.OrderBy(e => e.UserName).ToList();
+    }
+
     private async Task<List<DatesDB>> GetVersionsAsync(string userId)
     {
         return await _db.GetTable<DatesDB>()
@@ -86,23 +150,25 @@ public class WorkScheduleService
             .ToListAsync();
     }
 
+    private static string? Clean(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     private static ScheduleVersion MakeVersion(DatesDB? row, DatesDB? next)
     {
         var result = new ScheduleVersion();
 
-
         if (row != null)
         {
             result.EffectiveFrom = row.EffectiveFrom;
-            result.Hours = new ScheduleHours
+            result.Times = new ScheduleTimes
             {
-                Monday = row.Monday,
-                Tuesday = row.Tuesday,
-                Wednesday = row.Wednesday,
-                Thursday = row.Thursday,
-                Friday = row.Friday,
-                Saturday = row.Saturday,
-                Sunday = row.Sunday
+                Monday = new DayTimes { Start = row.MondayStart, End = row.MondayEnd },
+                Tuesday = new DayTimes { Start = row.TuesdayStart, End = row.TuesdayEnd },
+                Wednesday = new DayTimes { Start = row.WednesdayStart, End = row.WednesdayEnd },
+                Thursday = new DayTimes { Start = row.ThursdayStart, End = row.ThursdayEnd },
+                Friday = new DayTimes { Start = row.FridayStart, End = row.FridayEnd },
+                Saturday = new DayTimes { Start = row.SaturdayStart, End = row.SaturdayEnd },
+                Sunday = new DayTimes { Start = row.SundayStart, End = row.SundayEnd }
             };
         }
 
@@ -112,4 +178,20 @@ public class WorkScheduleService
 
         return result;
     }
+}
+
+// Calendar
+public class TeamCalendarDay
+{
+    public DateOnly Date { get; set; }
+    public string? Start { get; set; }   // "HH:mm", null = not working
+    public string? End { get; set; }
+    public bool IsHoliday { get; set; }
+}
+
+public class TeamCalendarEmployee
+{
+    public string UserId { get; set; } = "";
+    public string UserName { get; set; } = "";
+    public List<TeamCalendarDay> Days { get; set; } = new();
 }

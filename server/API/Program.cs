@@ -47,7 +47,7 @@ builder.Services.AddAuthorization();
 // Enable controllers
 builder.Services.AddControllers();
 
-// Swagger documentation 
+// Swagger documentation
 builder.Services.AddOpenApiDocument(config =>
 {
     config.Title = "Business Esbjerg Holiday API";
@@ -110,12 +110,17 @@ using (var scope = app.Services.CreateScope())
                 IsActive = true,
                 StartDate = startDate
             });
-            
+
+            // Default test schedule: Mon-Thu 08:00-15:30 (7.5 h), Fri 08:00-15:00 (7 h)
             db.Insert(new DatesDB
             {
                 UserId = userId,
                 EffectiveFrom = startDate,
-                Monday = 7.5m, Tuesday = 7.5m, Wednesday = 7.5m, Thursday = 7.5m, Friday = 7m
+                MondayStart = "08:00",    MondayEnd = "15:30",
+                TuesdayStart = "08:00",   TuesdayEnd = "15:30",
+                WednesdayStart = "08:00", WednesdayEnd = "15:30",
+                ThursdayStart = "08:00",  ThursdayEnd = "15:30",
+                FridayStart = "08:00",    FridayEnd = "15:00"
             });
         }
         var accrual = scope.ServiceProvider.GetRequiredService<AccrualService>();

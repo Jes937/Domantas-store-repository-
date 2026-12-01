@@ -15,7 +15,7 @@ public class HolidayRequestTests : IClassFixture<ApiFactory>
     
     private static DateOnly NextMonday()
     {
-        var day = DateOnly.FromDateTime(DateTime.Today).AddDays(14);
+        var day = DateOnly.FromDateTime(DateTime.Today).AddDays(35);
         while (day.DayOfWeek != DayOfWeek.Monday)
             day = day.AddDays(1);
         return day;
@@ -78,5 +78,18 @@ public class HolidayRequestTests : IClassFixture<ApiFactory>
             new CreateHolidayRequest(Monday, Monday.AddDays(11), HolidayAccount.Week6));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Apply_SameDaysTwice_Returns400()
+    {
+        await LoginAsEmployee();
+
+        var holiday = new CreateHolidayRequest(Monday.AddDays(7), Monday.AddDays(8), HolidayAccount.Week1To5);
+        
+        await _client.PostAsJsonAsync("/api/holiday-requests", holiday);
+        var second = await _client.PostAsJsonAsync("/api/holiday-requests", holiday);
+        
+        Assert.Equal(HttpStatusCode.BadRequest, second.StatusCode);
     }
 }

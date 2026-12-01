@@ -1,11 +1,28 @@
 import { api } from "../api/client";
 import { useEffect, useState } from "react";
-import { RequestStatus } from "../api/Api";
+import { Link } from "react-router";
+import { HolidayAccount, RequestStatus } from "../api/Api";
 import type { HolidayRequestSummary } from "../api/Api";
 
 async function errorText(err: unknown, fallback: string) {
     return err instanceof Response ? await err.text() : fallback;
 }
+
+// "2026-12-21" -> "Mon 21 Dec 2026"
+function niceDate(iso?: string) {
+    if (!iso) return "";
+    return new Date(iso).toLocaleDateString("en-GB", {
+        weekday: "short", day: "numeric", month: "short", year: "numeric",
+    });
+}
+
+// Coloured label for each status
+const STATUS_BADGE: Record<RequestStatus, { label: string; className: string }> = {
+    [RequestStatus.Pending]: { label: "Pending", className: "badge badge-pending" },
+    [RequestStatus.Approved]: { label: "Approved", className: "badge badge-approved" },
+    [RequestStatus.Rejected]: { label: "Rejected", className: "badge badge-rejected" },
+    [RequestStatus.Cancelled]: { label: "Cancelled", className: "badge badge-neutral" },
+};
 
 export function MyRequestsPage() {
     const [requests, setRequests] = useState<HolidayRequestSummary[]>([]);
@@ -21,10 +38,10 @@ export function MyRequestsPage() {
 
     async function loadRequests() {
         try {
-            const response =
-                await api.holidayRequest.holidayRequestGetMine();
-
-            setRequests(response.data);
+            const response = await api.holidayRequest.holidayRequestGetMine();
+            // Newest holiday first
+            setRequests([...response.data].sort((a, b) =>
+                (b.startDate ?? "").localeCompare(a.startDate ?? "")));
             setError(null);
         } catch {
             setError("Could not load holiday requests.");
@@ -34,26 +51,19 @@ export function MyRequestsPage() {
     }
 
     async function cancel(request: HolidayRequestSummary) {
-        const period = `${request.startDate} - ${request.endDate}`;
+        const period = `${niceDate(request.startDate)} – ${niceDate(request.endDate)}`;
 
-        if (!window.confirm(`Cancel your request for ${period}?`)) {
-            return;
-        }
+        if (!window.confirm(`Cancel your request for ${period}?`)) return;
 
         setCancellingId(request.requestId ?? null);
         setActionError(null);
         setNotice(null);
 
         try {
-            await api.holidayRequest.holidayRequestCancel(
-                request.requestId!
-            );
-
+            await api.holidayRequest.holidayRequestCancel(request.requestId!);
             setNotice(`The request for ${period} is cancelled.`);
         } catch (err) {
-            setActionError(
-                await errorText(err, "Could not cancel the request.")
-            );
+            setActionError(await errorText(err, "Could not cancel the request."));
         } finally {
             setCancellingId(null);
         }
@@ -61,101 +71,81 @@ export function MyRequestsPage() {
         await loadRequests();
     }
 
+    function hasStarted(startDate?: string) {
+        return !!startDate && startDate <= new Date().toLocaleDateString("sv-SE");
+    }
+
     return (
         <section>
-            <div className="page-header">
-                <h1>My requests</h1>
-                <p>Follow your holiday requests and see their status.</p>
+            <div className="page-header page-header-row">
+                <div>
+                    <h1>My requests</h1>
+                    <p>Follow your holiday requests and see their status.</p>
+                </div>
+                <Link to="/apply" className="btn btn-primary btn-link">+ Apply for holiday</Link>
             </div>
 
-            <div className="card">
-                {loading && <p>Loading...</p>}
+            {error && <p className="alert" role="alert">{error}</p>}
+            {actionError && <p className="alert" role="alert">{actionError}</p>}
+            {notice && <p className="notice" role="status">{notice}</p>}
 
-                {error && (
-                    <div className="alert alert-error">
-                        {error}
-                    </div>
-                )}
-
-                {actionError && (
-                    <p className="alert" role="alert">
-                        {actionError}
-                    </p>
-                )}
-
-                {notice && (
-                    <p role="status">
-                        {notice}
-                    </p>
-                )}
+            <div className="card" style={{ padding: 0, overflowX: "auto" }}>
+                {loading && <p className="card-empty">Loading…</p>}
 
                 {!loading && !error && requests.length === 0 && (
-                    <p>No holiday requests found.</p>
+                    <p className="card-empty">
+                        No holiday requests yet. <Link to="/apply">Apply for holiday</Link>
+                    </p>
                 )}
 
                 {!loading && !error && requests.length > 0 && (
-                    <ul className="schedule-history">
-                        {requests.map((request) => (
-                            <li key={request.requestId}>
-                                <div>
-                                    <strong>
-                                        {request.startDate} - {request.endDate}
-                                    </strong>
+                    <table className="table">
+                        <thead>
+                        <tr>
+                            <th>Dates</th>
+                            <th>Account</th>
+                            <th>Hours</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {requests.map(request => {
+                            const badge = request.status !== undefined ? STATUS_BADGE[request.status] : undefined;
+                            const isPending = request.status === RequestStatus.Pending;
 
-                                    <div>
-                                        {(request.hours ?? 0).toFixed(2)} hours
-                                    </div>
-
-                                    <div>
-                                        {request.account === 0
-                                            ? "Weeks 1-5"
-                                            : "Week 6"}
-                                    </div>
-
-                                    {request.reason && (
-                                        <div>
-                                            <strong>Reason:</strong>{" "}
-                                            {request.reason}
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div
-                                    style={{
-                                        display: "flex",
-                                        flexDirection: "column",
-                                        alignItems: "flex-end",
-                                        gap: 8,
-                                    }}
-                                >
-                                    <span>
-                                        {request.status !== undefined
-                                            ? RequestStatus[request.status]
-                                            : "Unknown"}
-                                    </span>
-
-                                    {request.status === RequestStatus.Pending && (
-                                        <button
-                                            type="button"
-                                            className="btn"
-                                            disabled={cancellingId !== null}
-                                            onClick={() => cancel(request)}
-                                        >
-                                            {cancellingId === request.requestId
-                                                ? "Cancelling..."
-                                                : "Cancel request"}
-                                        </button>
-                                    )}
-
-                                    {request.status === RequestStatus.Approved && (
-                                        <small>
-                                            Contact an accountant to cancell this request.
-                                        </small>
-                                    )}
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
+                            return (
+                                <tr key={request.requestId}>
+                                    <td>
+                                        <strong>{niceDate(request.startDate)}</strong>
+                                        <span className="muted"> – {niceDate(request.endDate)}</span>
+                                        {request.reason && (
+                                            <div className="request-reason">Reason: {request.reason}</div>
+                                        )}
+                                    </td>
+                                    <td>{request.account === HolidayAccount.Week6 ? "6th week" : "Weeks 1–5"}</td>
+                                    <td className="mono">{(request.hours ?? 0).toFixed(2)}</td>
+                                    <td>{badge && <span className={badge.className}>{badge.label}</span>}</td>
+                                    <td style={{ textAlign: "right" }}>
+                                        {isPending && !hasStarted(request.startDate) && (
+                                            <button
+                                                type="button"
+                                                className="btn btn-small"
+                                                disabled={cancellingId !== null}
+                                                onClick={() => cancel(request)}
+                                            >
+                                                {cancellingId === request.requestId ? "Cancelling…" : "Cancel"}
+                                            </button>
+                                        )}
+                                        {isPending && hasStarted(request.startDate) && (
+                                            <small className="muted">Has started</small>
+                                        )}
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                        </tbody>
+                    </table>
                 )}
             </div>
         </section>
