@@ -19,6 +19,11 @@ public class HolidaysService
         {
             throw new ArgumentException("no name");
         }
+
+        if (null != _db.GetTable<HolidaysDB>().FirstOrDefault(e => e.HolidayDate == holidayDate))
+        {
+            throw new ArgumentException("holiday already exists");
+        }
         
         var holidays = new HolidaysDB
         {

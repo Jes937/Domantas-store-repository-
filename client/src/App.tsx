@@ -13,6 +13,7 @@ import "./index.css";
 import {RequireLogin} from "@/RequireLogin.tsx";
 import { ComingSoonPage } from "./pages/ComingSoonPage";
 import { PolicyPage } from "./pages/PolicyPage";
+import {HolidaysPage} from "@/pages/HolidaysPage.tsx";
 
 //All routes in the app. Pages that need a login go inside RequireLogin
 const router = createBrowserRouter([
@@ -41,6 +42,8 @@ const router = createBrowserRouter([
                     { path: "rules", element: <ComingSoonPage title="Global rules" description="Public holidays, company days off and the rules that apply to everyone." /> },
 
                     { path: "policy", element: <PolicyPage /> },
+
+                    { path: "holidays", element: <HolidaysPage /> },
                 ],
             },
             { path: "*", element: <NotFoundPage /> },
