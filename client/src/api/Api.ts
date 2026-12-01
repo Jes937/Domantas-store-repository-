@@ -99,6 +99,7 @@ export interface CreateHolidaysRequest {
   name?: string;
   /** @format date */
   date?: string;
+}
 export interface TeamCalendarEmployee {
   userId?: string;
   userName?: string;
