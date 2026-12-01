@@ -67,6 +67,7 @@ export function Layout() {
                             <NavLink to="/employees" className="sidebar-link">Employees</NavLink>
                             {isAccountant && <NavLink to="/approvals" className="sidebar-link">Approve holiday</NavLink>}
                             {isSystemOwner && <NavLink to="/rules" className="sidebar-link">Global rules</NavLink>}
+                            {isSystemOwner && <NavLink to="/holidays" className="sidebar-link">Holidays</NavLink>}
                         </>
                     )}
                 </nav>

@@ -24,6 +24,7 @@ builder.Services.AddScoped<TokenServices>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<WorkScheduleService>();
 builder.Services.AddScoped<HolidayRequestService>();
+builder.Services.AddScoped<HolidaysService>();
 builder.Services.AddScoped<AccrualService>();
 builder.Services.AddScoped<BalanceService>();
 builder.Services.AddHostedService<AccrualJob>();
