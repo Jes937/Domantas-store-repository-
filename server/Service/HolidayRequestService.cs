@@ -291,4 +291,16 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
                 ))
             .ToListAsync();
     }
+
+    public async Task<MainHolidayStatus> GetMainHolidayAsync(string userId)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var year = today.Month > 9 ? today.Year + 1 : today.Year;
+
+        var requests = await db.GetTable<HolidayRequestDB>()
+            .Where(x => x.UserId == userId)
+            .ToListAsync();
+
+        return new MainHolidayStatus(year, HolidayNotice.MainHolidayPlanned(requests, year));
+    }
 }

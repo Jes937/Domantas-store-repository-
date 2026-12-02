@@ -88,18 +88,12 @@ export interface RejectHolidayRequest {
   reason?: string;
 }
 
-export interface HolidaysDB {
-  holidayID?: string;
-  holidayName?: string;
-  /** @format date */
-  holidayDate?: string;
+export interface MainHolidayStatus {
+  /** @format int32 */
+  year?: number;
+  planned?: boolean;
 }
 
-export interface CreateHolidaysRequest {
-  name?: string;
-  /** @format date */
-  date?: string;
-}
 export interface TeamCalendarEmployee {
   userId?: string;
   userName?: string;
@@ -112,6 +106,19 @@ export interface TeamCalendarDay {
   start?: string | null;
   end?: string | null;
   isHoliday?: boolean;
+}
+
+export interface HolidaysDB {
+  holidayID?: string;
+  holidayName?: string;
+  /** @format date */
+  holidayDate?: string;
+}
+
+export interface CreateHolidaysRequest {
+  name?: string;
+  /** @format date */
+  date?: string;
 }
 
 export interface ScheduleVersion {
@@ -582,6 +589,23 @@ export class Api<
     holidayRequestGetMine: (params: RequestParams = {}) =>
       this.request<HolidayRequestSummary[], any>({
         path: `/api/holiday-requests/mine`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestGetMainHoliday
+     * @request GET:/api/holiday-requests/main-holiday
+     * @secure
+     */
+    holidayRequestGetMainHoliday: (params: RequestParams = {}) =>
+      this.request<MainHolidayStatus, any>({
+        path: `/api/holiday-requests/main-holiday`,
         method: "GET",
         secure: true,
         format: "json",
