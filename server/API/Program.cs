@@ -27,6 +27,7 @@ builder.Services.AddScoped<HolidayRequestService>();
 builder.Services.AddScoped<HolidaysService>();
 builder.Services.AddScoped<AccrualService>();
 builder.Services.AddScoped<BalanceService>();
+builder.Services.AddScoped<RuleParameterService>();
 builder.Services.AddHostedService<AccrualJob>();
 
 // Authentication (JWT)
@@ -111,22 +112,15 @@ using (var scope = app.Services.CreateScope())
                 StartDate = startDate
             });
 
-            // Default test schedule: Mon-Thu 08:00-15:30 (7.5 h), Fri 08:00-15:00 (7 h)
-            db.Insert(new DatesDB
-            {
-                UserId = userId,
-                EffectiveFrom = startDate,
-                MondayStart = "08:00",    MondayEnd = "15:30",
-                TuesdayStart = "08:00",   TuesdayEnd = "15:30",
-                WednesdayStart = "08:00", WednesdayEnd = "15:30",
-                ThursdayStart = "08:00",  ThursdayEnd = "15:30",
-                FridayStart = "08:00",    FridayEnd = "15:00"
-            });
         }
         var accrual = scope.ServiceProvider.GetRequiredService<AccrualService>();
         for (var month = startDate; month < new DateOnly(today.Year, today.Month, 1); month = month.AddMonths(1))
             await accrual.EarnForMonthAsync(month);
     }
+    var ruleParameterService =
+        scope.ServiceProvider.GetRequiredService<RuleParameterService>();
+
+    await ruleParameterService.EnsureDefaultsAsync();
 }
 
 // Swagger UI
