@@ -28,6 +28,14 @@ export enum HolidayAccount {
   Week6 = 1,
 }
 
+export interface AuditEntry {
+  /** @format date-time */
+  time?: string;
+  userName?: string;
+  action?: string;
+  details?: string;
+}
+
 export interface LoginResponse {
   token?: string;
 }
@@ -437,6 +445,24 @@ export class HttpClient<SecurityDataType = unknown> {
 export class Api<
   SecurityDataType extends unknown,
 > extends HttpClient<SecurityDataType> {
+  audit = {
+    /**
+     * No description
+     *
+     * @tags Audit
+     * @name AuditGet
+     * @request GET:/api/audit-log
+     * @secure
+     */
+    auditGet: (params: RequestParams = {}) =>
+      this.request<AuditEntry[], any>({
+        path: `/api/audit-log`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
   auth = {
     /**
      * No description
@@ -653,11 +679,17 @@ export class Api<
      * @request POST:/api/holiday-requests/{id}/cancel-approved
      * @secure
      */
-    holidayRequestCancelApproved: (id: string, params: RequestParams = {}) =>
+    holidayRequestCancelApproved: (
+      id: string,
+      data: RejectHolidayRequest,
+      params: RequestParams = {},
+    ) =>
       this.request<Blob, any>({
         path: `/api/holiday-requests/${id}/cancel-approved`,
         method: "POST",
+        body: data,
         secure: true,
+        type: ContentType.Json,
         ...params,
       }),
 

@@ -126,14 +126,16 @@ public class HolidayRequestController(
 
     [HttpPost("{id}/cancel-approved")]
     [Authorize(Roles = "Accountant")]
-    public async Task<IActionResult> CancelApproved(string id)
+    public async Task<IActionResult> CancelApproved(string id, RejectHolidayRequest request)
     {
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            return BadRequest("Write a reason for cancelling the holiday");
         try
         {
             await holidayRequestService.CancelApprovedAsync(id);
-            
+
             await auditService.LogAsync(CurrentUserId, "Cancelled approved holiday",
-                await auditService.DescribeRequestAsync(id));
+                $"{await auditService.DescribeRequestAsync(id)}. Reason: {request.Reason.Trim()}");
             
             return NoContent();
         }

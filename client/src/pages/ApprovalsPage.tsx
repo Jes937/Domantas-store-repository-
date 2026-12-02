@@ -94,16 +94,21 @@ export function ApprovalsPage() {
         const message =
             `Cancel the approved holiday for ${r.userName}?\n\n` +
             `${r.startDate} – ${r.endDate} (${(r.hours ?? 0).toFixed(2)} hours)\n\n` +
-            `The employee would have to apply again.`;
+            `Write the reason (the employer must record why):`;
 
-        // Stop here if the accountant presses Cancel in the popup
-        if (!window.confirm(message)) return;
+        const reason = window.prompt(message);
+        if (reason === null) return;
+        
+        if (reason.trim() === "") {
+            setError("Write a reason for cancelling the holiday.");
+            return;
+        }
 
         setBusy(true);
         setError(null);
 
         try {
-            await api.holidayRequest.holidayRequestCancelApproved(r.requestId!);
+            await api.holidayRequest.holidayRequestCancelApproved(r.requestId!, { reason: reason.trim() });
             await load();
         } catch (err) {
             setError(await errorText(err, "Could not cancel holiday."));
