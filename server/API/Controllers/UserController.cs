@@ -3,6 +3,7 @@ using Infrastructure.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Service;
+using System.Security.Claims;
 
 namespace API.Controllers;
 
@@ -23,6 +24,8 @@ public class UserController(UserService userService) : ControllerBase
     // Admin can manage everyone
     private bool CanManage(Roles targetRole) =>
         CurrentRole == Roles.SystemOwner;
+    
+    private string CurrentUserId => User.FindFirst(ClaimTypes.NameIdentifier)!.Value;
 
     [HttpPost]
     [Authorize(Roles = "SystemOwner")]
@@ -60,6 +63,9 @@ public class UserController(UserService userService) : ControllerBase
         var target = await userService.GetUserAsync(id);
         if (target is null)
             return NotFound();
+        
+        if (id == CurrentUserId)
+            return BadRequest("You can't deactivate your own account.");
 
         if (!CanManage(target.Role))
             return Forbid();
@@ -79,6 +85,9 @@ public class UserController(UserService userService) : ControllerBase
         var target = await userService.GetUserAsync(id);
         if (target is null)
             return NotFound();
+        
+        if (id == CurrentUserId && role != target.Role)
+            return BadRequest("You can't change your own role.");
 
         // Check both the current role and the new role
         if (!CanManage(target.Role) || !CanManage(role))
