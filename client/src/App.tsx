@@ -6,6 +6,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { EmployeesPage } from "./pages/EmployeesPage";
 import { ApplyPage } from "./pages/ApplyPage";
 import { ApprovalsPage } from "./pages/ApprovalsPage";
+import { AuditLogPage } from "./pages/AuditLogPage";
 import { MyRequestsPage } from "./pages/MyRequestsPage";
 
 
@@ -39,6 +40,8 @@ const router = createBrowserRouter([
 
                     { path: "approvals", element: <ApprovalsPage /> },
 
+                    { path: "activity-log", element: <AuditLogPage /> },
+                    
                     { path: "my-requests", element: <MyRequestsPage />},
 
                     { path: "team-calendar", element: <TeamCalendarPage /> },

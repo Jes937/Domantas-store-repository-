@@ -10,7 +10,7 @@ namespace API.Controllers;
 [ApiController]
 [Route("api/users")]
 [Authorize]
-public class UserController(UserService userService) : ControllerBase
+public class UserController(UserService userService, AuditService auditService) : ControllerBase
 {
     // Role of the logged-in user from JWT token
     private Roles CurrentRole =>
@@ -42,6 +42,8 @@ public class UserController(UserService userService) : ControllerBase
                 request.Email,
                 request.Role);
             
+            await auditService.LogAsync(CurrentUserId, "Created user", $"{user.Email} ({user.Role})");
+            
             return Ok(user);
         }
         catch (ArgumentException ex)
@@ -71,6 +73,7 @@ public class UserController(UserService userService) : ControllerBase
             return Forbid();
 
         await userService.DeleteUserAsync(id);
+        await auditService.LogAsync(CurrentUserId, "Deactivated user", target.Email);
         return NoContent();
     }
     
@@ -99,6 +102,9 @@ public class UserController(UserService userService) : ControllerBase
 
             if (!updated)
                 return NotFound();
+            
+            await auditService.LogAsync(CurrentUserId, "Updated user",
+                $"{target.Email}: {target.UserName} → {userName}, {target.Role} → {role}");
         }
         catch (InvalidOperationException ex)
         {
