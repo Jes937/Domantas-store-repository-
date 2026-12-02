@@ -83,11 +83,17 @@ public class ScheduleController : ControllerBase
     [Authorize(Roles = "Accountant,SystemOwner")]
     public async Task<IActionResult> Delete(string userId, DateOnly effectiveFrom)
     {
-        var deleted = await _scheduleService.DeleteAsync(userId, effectiveFrom);
+        try
+        {
+            var deleted = await _scheduleService.DeleteAsync(userId, effectiveFrom);
 
-        if (!deleted)
-            return NotFound();
-
+            if (!deleted)
+                return NotFound();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
         return NoContent();
     }
 }

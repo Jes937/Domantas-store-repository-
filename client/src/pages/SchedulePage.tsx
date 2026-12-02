@@ -50,11 +50,12 @@ const emptyForm: FormTimes = {
 };
 
 // Turns an API error into a readable message
-function errorText(e: unknown) {
+async function errorText(e: unknown) {
     if (e instanceof Response) {
         if (e.status === 401) return "You are not logged in.";
         if (e.status === 403) return "You are not allowed to do that.";
         if (e.status === 404) return "Not found.";
+        if (e.status === 400) return await e.text();
         return "Request failed (" + e.status + ")";
     }
     return e instanceof Error ? e.message : "Something went wrong.";
@@ -173,7 +174,7 @@ export default function SchedulePage() {
             setForm(toForm(v.times));
             setValidFrom(v.effectiveFrom ?? date);
         } catch (e) {
-            setError(errorText(e));
+            setError(await errorText(e));
         }
     }, [userId, date]);
 
@@ -281,7 +282,7 @@ export default function SchedulePage() {
                 setDate(validFrom);
             }
         } catch (e) {
-            setError(errorText(e));
+            setError(await errorText(e));
         } finally {
             setBusy(false);
         }
@@ -311,7 +312,7 @@ export default function SchedulePage() {
             setMessage("Version deleted.");
             await load();
         } catch (e) {
-            setError(errorText(e));
+            setError(await errorText(e));
         } finally {
             setBusy(false);
         }
