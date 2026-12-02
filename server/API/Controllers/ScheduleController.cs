@@ -12,12 +12,16 @@ public class ScheduleController : ControllerBase
 {
     private readonly WorkScheduleService _scheduleService;
     private readonly UserService _userService;
+    private readonly AuditService _auditService;
 
-    public ScheduleController(WorkScheduleService scheduleService, UserService userService)
+    public ScheduleController(WorkScheduleService scheduleService, UserService userService, AuditService auditService)
     {
         _scheduleService = scheduleService;
         _userService = userService;
+        _auditService = auditService;
     }
+    
+    private string CurrentUserId => User.FindFirst(ClaimTypes.NameIdentifier)!.Value;
 
     private bool CanSee(string userId) =>
         User.IsInRole("Accountant") || User.IsInRole("SystemOwner")
@@ -68,6 +72,9 @@ public class ScheduleController : ControllerBase
         try
         {
             await _scheduleService.SaveAsync(userId, effectiveFrom, times);
+            
+            await _auditService.LogAsync(CurrentUserId, "Saved work schedule",
+                $"{user.Email} from {effectiveFrom:yyyy-MM-dd}");
         }
         catch (ArgumentException ex)
         {
@@ -83,12 +90,19 @@ public class ScheduleController : ControllerBase
     [Authorize(Roles = "Accountant,SystemOwner")]
     public async Task<IActionResult> Delete(string userId, DateOnly effectiveFrom)
     {
+        var user = await _userService.GetUserAsync(userId);
+        if (user is null)
+            return NotFound();
+        
         try
         {
             var deleted = await _scheduleService.DeleteAsync(userId, effectiveFrom);
 
             if (!deleted)
                 return NotFound();
+
+            await _auditService.LogAsync(CurrentUserId, "Deleted work schedule",
+                $"{user.Email} version from {effectiveFrom:yyyy-MM-dd}");
         }
         catch (ArgumentException ex)
         {
