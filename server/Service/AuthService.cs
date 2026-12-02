@@ -11,6 +11,7 @@ public class AuthService(UserDataBase db, Argon2PasswordHasher passwordHasher)
     //Returns user if email and password match, null if not
     public async Task<UserDB?> CheckLoginAsync(string email, string password)
     {
+        email = email.Trim().ToLowerInvariant();
         //Find the user with this email
         var user = await db.GetTable<UserDB>()
             .FirstOrDefaultAsync(u => u.Email == email);
