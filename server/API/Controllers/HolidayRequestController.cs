@@ -11,7 +11,8 @@ namespace API.Controllers;
 [Authorize]
 public class HolidayRequestController(
     HolidayRequestService holidayRequestService,
-    WorkScheduleService workScheduleService) : ControllerBase
+    WorkScheduleService workScheduleService,
+    AuditService auditService) : ControllerBase
 {
     private string CurrentUserId => User.FindFirst(ClaimTypes.NameIdentifier)!.Value;
 
@@ -21,6 +22,10 @@ public class HolidayRequestController(
         try
         {
             var created = await holidayRequestService.CreateAsync(CurrentUserId, request);
+            
+            await auditService.LogAsync(CurrentUserId, "Applied for holiday",
+                await auditService.DescribeRequestAsync(created.RequestId));
+            
             return Ok(created);
         }
         catch (ArgumentException ex)
@@ -47,6 +52,10 @@ public class HolidayRequestController(
         try
         {
             await holidayRequestService.ApproveAsync(id, CurrentUserId);
+            
+            await auditService.LogAsync(CurrentUserId, "Approved holiday",
+                await auditService.DescribeRequestAsync(id));
+            
             return NoContent();
         }
         catch (ArgumentException ex)
@@ -62,6 +71,10 @@ public class HolidayRequestController(
         try
         {
             await holidayRequestService.RejectAsync(id, CurrentUserId, request.Reason);
+            
+            await auditService.LogAsync(CurrentUserId, "Rejected holiday",
+                $"{await auditService.DescribeRequestAsync(id)}. Reason: {request.Reason}");
+            
             return NoContent();
         }
         catch (ArgumentException ex)
@@ -88,6 +101,10 @@ public class HolidayRequestController(
         try
         {
             await holidayRequestService.CancelAsync(id, CurrentUserId);
+            
+            await auditService.LogAsync(CurrentUserId, "Cancelled holiday request",
+                await auditService.DescribeRequestAsync(id));
+            
             return NoContent();
         }
         catch (ArgumentException ex)
@@ -114,6 +131,10 @@ public class HolidayRequestController(
         try
         {
             await holidayRequestService.CancelApprovedAsync(id);
+            
+            await auditService.LogAsync(CurrentUserId, "Cancelled approved holiday",
+                await auditService.DescribeRequestAsync(id));
+            
             return NoContent();
         }
         catch (ArgumentException ex)
