@@ -4,20 +4,27 @@ namespace Service.Holiday;
 
 public class HolidayExpiry
 {
-    public static DateOnly ExpiresOn(HolidayAccount account, DateOnly earnedOn)
+    public static DateOnly ExpiresOn(HolidayAccount account, DateOnly earnedOn, RuleSet rules)
     {
         if (account == HolidayAccount.Week6)
         {
-            return new DateOnly(earnedOn.Year + 2, 4, 30);
+            var years = rules.GetInt(RuleKeys.Week6ExpiryYearsAfter, earnedOn);
+            return new DateOnly(earnedOn.Year + years, 4, 30);
         }
 
-        var holidayYearStart = earnedOn.Month >= 9 ? earnedOn.Year : earnedOn.Year - 1;
+        var months = rules.GetInt(RuleKeys.Week1To5ExpiryMonthsAfterYearEnd, earnedOn);
 
-        return new DateOnly(holidayYearStart + 1, 12, 31);
+        return HolidayYear.EndOf(earnedOn).AddMonths(months);
     }
-    
-    public static DateOnly UsableFrom(HolidayAccount account, DateOnly earnedOn) =>
-        account == HolidayAccount.Week6
-            ? new DateOnly(earnedOn.Year + 1, 5, 1)
-            : earnedOn;
+
+    public static DateOnly UsableFrom(HolidayAccount account, DateOnly earnedOn, RuleSet rules)
+    {
+        if (account == HolidayAccount.Week6)
+        {
+            var years = rules.GetInt(RuleKeys.Week6UsableFromYearsAfter, earnedOn);
+            return new DateOnly(earnedOn.Year + years, 5, 1);
+        }
+
+        return earnedOn;
+    }
 }

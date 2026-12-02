@@ -121,6 +121,37 @@ export interface CreateHolidaysRequest {
   date?: string;
 }
 
+export interface RuleParameterDto {
+  key?: string;
+  label?: string;
+  unit?: string;
+  /** @format decimal */
+  currentValue?: number;
+  versions?: RuleVersionDto[];
+}
+
+export interface RuleVersionDto {
+  id?: string;
+  /** @format decimal */
+  value?: number;
+  /** @format date */
+  effectiveFrom?: string;
+  /** @format date-time */
+  createdAt?: string;
+  createdBy?: string;
+  note?: string | null;
+  status?: string;
+}
+
+export interface RuleChangeRequest {
+  ruleKey?: string;
+  /** @format decimal */
+  value?: number;
+  /** @format date */
+  effectiveFrom?: string;
+  note?: string | null;
+}
+
 export interface ScheduleVersion {
   /** @format date */
   effectiveFrom?: string | null;
@@ -747,6 +778,59 @@ export class Api<
         query: query,
         secure: true,
         format: "json",
+        ...params,
+      }),
+  };
+  rules = {
+    /**
+     * No description
+     *
+     * @tags Rules
+     * @name RulesGet
+     * @request GET:/rules
+     * @secure
+     */
+    rulesGet: (params: RequestParams = {}) =>
+      this.request<RuleParameterDto[], any>({
+        path: `/rules`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Rules
+     * @name RulesCreate
+     * @request POST:/rules
+     * @secure
+     */
+    rulesCreate: (data: RuleChangeRequest, params: RequestParams = {}) =>
+      this.request<RuleVersionDto, any>({
+        path: `/rules`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Rules
+     * @name RulesDelete
+     * @request DELETE:/rules/{id}
+     * @secure
+     */
+    rulesDelete: (id: string, params: RequestParams = {}) =>
+      this.request<Blob, any>({
+        path: `/rules/${id}`,
+        method: "DELETE",
+        secure: true,
         ...params,
       }),
   };
