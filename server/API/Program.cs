@@ -16,6 +16,7 @@ var dbOptions = new DataOptions().UseSQLite(
 builder.Services.AddSingleton(new DataOptions<UserDataBase>(dbOptions));
 builder.Services.AddScoped<UserDataBase>();
 builder.Services.AddScoped<DataConnection>(sp => sp.GetRequiredService<UserDataBase>());
+builder.Services.AddScoped<TransferService>();
 
 // Services
 builder.Services.AddScoped<Argon2PasswordHasher>();
