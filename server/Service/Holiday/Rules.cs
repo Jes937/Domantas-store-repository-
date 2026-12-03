@@ -96,8 +96,8 @@ public sealed class RuleSet
             .LastOrDefault(v => v.EffectiveFrom <= onDate);
 
         return match?.Value
-            ?? throw new InvalidOperationException(
-                $"Rule '{key}' has no value on {onDate:yyyy-MM-dd}.");
+            ?? RuleCatalog.Find(key)?.InitialValue
+            ?? throw new InvalidOperationException($"Unknown rule '{key}'.");
     }
 
     public int GetInt(string key, DateOnly onDate) =>
