@@ -16,7 +16,6 @@ var dbOptions = new DataOptions().UseSQLite(
 builder.Services.AddSingleton(new DataOptions<UserDataBase>(dbOptions));
 builder.Services.AddScoped<UserDataBase>();
 builder.Services.AddScoped<DataConnection>(sp => sp.GetRequiredService<UserDataBase>());
-builder.Services.AddScoped<TransferService>();
 
 // Services
 builder.Services.AddScoped<Argon2PasswordHasher>();
@@ -29,6 +28,7 @@ builder.Services.AddScoped<HolidayRequestService>();
 builder.Services.AddScoped<HolidaysService>();
 builder.Services.AddScoped<AccrualService>();
 builder.Services.AddScoped<BalanceService>();
+builder.Services.AddScoped<TransferService>();
 builder.Services.AddScoped<RuleParameterService>();
 builder.Services.AddHostedService<AccrualJob>();
 
