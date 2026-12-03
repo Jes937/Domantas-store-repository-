@@ -82,6 +82,7 @@ There are three roles. Every person has an Employee account. There is exactly on
 | `POST /api/users` | System owner |
 | `PUT /api/users/{id}` | System owner |
 | `DELETE /api/users/{id}` | System owner |
+| `GET /api/audit-log` | Accountant, System owner |
 
 The rules are tested in `server/Tests/Integration/AuthorizationTests.cs`.
 
@@ -100,6 +101,7 @@ Each test user also gets a full time work schedule (Mon-Thu 08:00-15:30, Fri 08:
 
 - A request counts as main holiday if one request covers at least 3 weeks and lies fully between 1 May and 30 September.
 - Main holiday needs 3 months notice, other holiday 1 month. The 6th week has no notice.
+- Starting or leaving mid-month: holiday is earned for the calendar days employed that month (days employed ÷ days in the month). A whole month always gives the full amount.
 
 ## UI guide (frontend)
 

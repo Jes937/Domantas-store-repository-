@@ -37,4 +37,21 @@ public static class HolidayAccrual
 
         return total;
     }
+
+    public static decimal ShareOfMonth(DateOnly month, DateOnly startDate, DateOnly? endDate)
+    {
+        var first = new DateOnly(month.Year, month.Month, 1);
+        var last = first.AddMonths(1).AddDays(-1);
+
+        var from = startDate > first ? startDate : first;
+        var to = endDate.HasValue && endDate.Value < last ? endDate.Value : last;
+
+        if (to < from)
+            return 0;
+
+        var daysEmployed = to.DayNumber - from.DayNumber + 1;
+        var daysInMonth = last.DayNumber - first.DayNumber + 1;
+
+        return (decimal)daysEmployed / daysInMonth;
+    }
 }
