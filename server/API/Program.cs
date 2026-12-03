@@ -83,6 +83,9 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<UserDataBase>();
     Seeder.Seed(db);
 
+    // Rule values must exist before anything calculates holiday (the accrual below reads them)
+    await scope.ServiceProvider.GetRequiredService<RuleParameterService>().EnsureDefaultsAsync();
+
     // Development only: one test user of each role, so there is someone to log in as
     if (app.Environment.IsDevelopment() && !db.GetTable<UserDB>().Any())
     {
@@ -114,15 +117,23 @@ using (var scope = app.Services.CreateScope())
                 StartDate = startDate
             });
 
+            // Work schedule, so accrual and holiday requests have hours to work with
+    db.Insert(new DatesDB
+    {
+        UserId = userId,
+        EffectiveFrom = startDate,
+        MondayStart = "08:00",    MondayEnd = "15:30",
+        TuesdayStart = "08:00",   TuesdayEnd = "15:30",
+        WednesdayStart = "08:00", WednesdayEnd = "15:30",
+        ThursdayStart = "08:00",  ThursdayEnd = "15:30",
+        FridayStart = "08:00",    FridayEnd = "15:00"
+    });
         }
+
         var accrual = scope.ServiceProvider.GetRequiredService<AccrualService>();
         for (var month = startDate; month < new DateOnly(today.Year, today.Month, 1); month = month.AddMonths(1))
             await accrual.EarnForMonthAsync(month);
     }
-    var ruleParameterService =
-        scope.ServiceProvider.GetRequiredService<RuleParameterService>();
-
-    await ruleParameterService.EnsureDefaultsAsync();
 }
 
 // Swagger UI

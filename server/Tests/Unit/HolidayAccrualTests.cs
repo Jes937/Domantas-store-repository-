@@ -14,14 +14,14 @@ public class HolidayAccrualTests
             {
                 ParameterId = "1",
                 RuleKey = "Week1To5WeeksPerYear",
-                Value = 25,
+                Value = 5,
                 EffectiveFrom = new DateOnly(2020, 1, 1)
             },
             new()
             {
                 ParameterId = "2",
                 RuleKey = "Week6WeeksPerYear",
-                Value = 5,
+                Value = 1,
                 EffectiveFrom = new DateOnly(2020, 1, 1)
             }
         });
