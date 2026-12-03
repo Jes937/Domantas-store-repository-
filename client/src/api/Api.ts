@@ -183,6 +183,30 @@ export interface DayTimes {
   end?: string | null;
 }
 
+export interface TransferRequestSummary {
+  requestId?: string;
+  /** @format decimal */
+  hours?: number;
+  status?: RequestStatus;
+  /** @format date-time */
+  submittedOn?: string;
+  reason?: string | null;
+}
+
+export interface CreateTransferRequest {
+  /** @format decimal */
+  hours?: number;
+}
+
+export interface PendingTransfer {
+  requestId?: string;
+  userName?: string;
+  /** @format decimal */
+  hours?: number;
+  /** @format date-time */
+  submitted?: string;
+}
+
 export interface UserSummary {
   userId?: string;
   userName?: string;
@@ -949,6 +973,98 @@ export class Api<
         path: `/api/users/${userId}/schedule/${effectiveFrom}`,
         method: "DELETE",
         secure: true,
+        ...params,
+      }),
+  };
+  transfer = {
+    /**
+     * No description
+     *
+     * @tags Transfer
+     * @name TransferCreate
+     * @request POST:/api/transfers
+     * @secure
+     */
+    transferCreate: (data: CreateTransferRequest, params: RequestParams = {}) =>
+      this.request<TransferRequestSummary, any>({
+        path: `/api/transfers`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Transfer
+     * @name TransferGetMine
+     * @request GET:/api/transfers/mine
+     * @secure
+     */
+    transferGetMine: (params: RequestParams = {}) =>
+      this.request<TransferRequestSummary[], any>({
+        path: `/api/transfers/mine`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Transfer
+     * @name TransferGetPending
+     * @request GET:/api/transfers/pending
+     * @secure
+     */
+    transferGetPending: (params: RequestParams = {}) =>
+      this.request<PendingTransfer[], any>({
+        path: `/api/transfers/pending`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Transfer
+     * @name TransferApprove
+     * @request POST:/api/transfers/{id}/approve
+     * @secure
+     */
+    transferApprove: (id: string, params: RequestParams = {}) =>
+      this.request<Blob, any>({
+        path: `/api/transfers/${id}/approve`,
+        method: "POST",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Transfer
+     * @name TransferReject
+     * @request POST:/api/transfers/{id}/reject
+     * @secure
+     */
+    transferReject: (
+      id: string,
+      data: RejectHolidayRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, any>({
+        path: `/api/transfers/${id}/reject`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
         ...params,
       }),
   };

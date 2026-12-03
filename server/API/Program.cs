@@ -28,6 +28,7 @@ builder.Services.AddScoped<HolidayRequestService>();
 builder.Services.AddScoped<HolidaysService>();
 builder.Services.AddScoped<AccrualService>();
 builder.Services.AddScoped<BalanceService>();
+builder.Services.AddScoped<TransferService>();
 builder.Services.AddScoped<RuleParameterService>();
 builder.Services.AddHostedService<AccrualJob>();
 

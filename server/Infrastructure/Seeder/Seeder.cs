@@ -12,6 +12,7 @@ public class Seeder
             db.CreateTable<LedgerEntriesDB>(tableOptions: TableOptions.CreateIfNotExists);  
             db.CreateTable<DatesDB>(tableOptions: TableOptions.CreateIfNotExists);
             db.CreateTable<HolidaysDB>(tableOptions: TableOptions.CreateIfNotExists);
+            db.CreateTable<TransferRequestDB>(tableOptions: TableOptions.CreateIfNotExists);
             db.CreateTable<RuleParameterDB>(tableOptions: TableOptions.CreateIfNotExists);
     }
 }
