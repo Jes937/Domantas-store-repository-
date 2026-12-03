@@ -11,6 +11,7 @@ function getBreadcrumb(path: string, adminSection: string): [string, string] {
     if (path === "/my-requests") return ["My holiday", "My requests"];
     if (path === "/team-calendar") return ["My holiday", "Team calendar"];
     if (path === "/employees") return [adminSection, "Employees"];
+    if (path === "/activity-log") return [adminSection, "Activity log"];
     if (path === "/approvals") return [adminSection, "Approve holiday"];
     if (path === "/rules") return [adminSection, "Global rules"];
     if (path === "/holidays") return [adminSection,"Holidays"];

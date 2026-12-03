@@ -11,7 +11,8 @@ namespace API.Controllers;
 [Authorize]
 public class HolidayRequestController(
     HolidayRequestService holidayRequestService,
-    WorkScheduleService workScheduleService) : ControllerBase
+    WorkScheduleService workScheduleService,
+    AuditService auditService) : ControllerBase
 {
     private string CurrentUserId => User.FindFirst(ClaimTypes.NameIdentifier)!.Value;
 
@@ -21,6 +22,10 @@ public class HolidayRequestController(
         try
         {
             var created = await holidayRequestService.CreateAsync(CurrentUserId, request);
+            
+            await auditService.LogAsync(CurrentUserId, "Applied for holiday",
+                await auditService.DescribeRequestAsync(created.RequestId));
+            
             return Ok(created);
         }
         catch (ArgumentException ex)
@@ -47,6 +52,10 @@ public class HolidayRequestController(
         try
         {
             await holidayRequestService.ApproveAsync(id, CurrentUserId);
+            
+            await auditService.LogAsync(CurrentUserId, "Approved holiday",
+                await auditService.DescribeRequestAsync(id));
+            
             return NoContent();
         }
         catch (ArgumentException ex)
@@ -62,6 +71,10 @@ public class HolidayRequestController(
         try
         {
             await holidayRequestService.RejectAsync(id, CurrentUserId, request.Reason);
+            
+            await auditService.LogAsync(CurrentUserId, "Rejected holiday",
+                $"{await auditService.DescribeRequestAsync(id)}. Reason: {request.Reason}");
+            
             return NoContent();
         }
         catch (ArgumentException ex)
@@ -75,6 +88,12 @@ public class HolidayRequestController(
     {
         return Ok(await holidayRequestService.GetOwnAsync(CurrentUserId));
     }
+    
+    [HttpGet("main-holiday")]
+    public async Task<ActionResult<MainHolidayStatus>> GetMainHoliday()
+    {
+        return Ok(await holidayRequestService.GetMainHolidayAsync(CurrentUserId));
+    }
 
     [HttpPost("{id}/cancel")]
     public async Task<IActionResult> Cancel(string id)
@@ -82,6 +101,10 @@ public class HolidayRequestController(
         try
         {
             await holidayRequestService.CancelAsync(id, CurrentUserId);
+            
+            await auditService.LogAsync(CurrentUserId, "Cancelled holiday request",
+                await auditService.DescribeRequestAsync(id));
+            
             return NoContent();
         }
         catch (ArgumentException ex)
@@ -103,11 +126,17 @@ public class HolidayRequestController(
 
     [HttpPost("{id}/cancel-approved")]
     [Authorize(Roles = "Accountant")]
-    public async Task<IActionResult> CancelApproved(string id)
+    public async Task<IActionResult> CancelApproved(string id, RejectHolidayRequest request)
     {
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            return BadRequest("Write a reason for cancelling the holiday");
         try
         {
             await holidayRequestService.CancelApprovedAsync(id);
+
+            await auditService.LogAsync(CurrentUserId, "Cancelled approved holiday",
+                $"{await auditService.DescribeRequestAsync(id)}. Reason: {request.Reason.Trim()}");
+            
             return NoContent();
         }
         catch (ArgumentException ex)

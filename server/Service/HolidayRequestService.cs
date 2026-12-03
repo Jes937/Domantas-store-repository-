@@ -6,16 +6,20 @@ using Service.Holiday;
 
 namespace Service;
 
-public class HolidayRequestService(UserDataBase db, BalanceService balanceService)
+public class HolidayRequestService(UserDataBase db, BalanceService balanceService, RuleParameterService ruleService)
 {
     public async Task<HolidayRequestSummary> CreateAsync(string userId, CreateHolidayRequest request)
     {
         if (request.EndDate < request.StartDate)
             throw new ArgumentException("End date must be on or after start date");
 
+        var rules = await ruleService.LoadAsync();
         var today = DateOnly.FromDateTime(DateTime.Today);
-        if (request.StartDate < HolidayNotice.EarliestStart(request.Account, request.StartDate, request.EndDate, today))
-            throw new ArgumentException("Too short notice. Main holiday needs 3 months notice, other holiday 1 month.");
+
+        if (request.StartDate < HolidayNotice.EarliestStart(request.Account, request.StartDate, request.EndDate, today, rules))
+            throw new ArgumentException(
+                $"Too short notice. Main holiday needs {rules.GetInt(RuleKeys.NoticeMonthsMainHoliday, today)} months notice, " +
+                $"other holiday {rules.GetInt(RuleKeys.NoticeMonthsOtherHoliday, today)} month(s).");
 
         var schedules = await db.GetTable<DatesDB>()
             .Where(x => x.UserId == userId)
@@ -290,5 +294,17 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
                     r.EndDate
                 ))
             .ToListAsync();
+    }
+
+    public async Task<MainHolidayStatus> GetMainHolidayAsync(string userId)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var year = today.Month > 9 ? today.Year + 1 : today.Year;
+
+        var requests = await db.GetTable<HolidayRequestDB>()
+            .Where(x => x.UserId == userId)
+            .ToListAsync();
+
+        return new MainHolidayStatus(year, HolidayNotice.MainHolidayPlanned(requests, year));
     }
 }

@@ -3,13 +3,14 @@ using Infrastructure.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Service;
+using System.Security.Claims;
 
 namespace API.Controllers;
 
 [ApiController]
 [Route("api/users")]
 [Authorize]
-public class UserController(UserService userService) : ControllerBase
+public class UserController(UserService userService, AuditService auditService) : ControllerBase
 {
     // Role of the logged-in user from JWT token
     private Roles CurrentRole =>
@@ -23,6 +24,8 @@ public class UserController(UserService userService) : ControllerBase
     // Admin can manage everyone
     private bool CanManage(Roles targetRole) =>
         CurrentRole == Roles.SystemOwner;
+    
+    private string CurrentUserId => User.FindFirst(ClaimTypes.NameIdentifier)!.Value;
 
     [HttpPost]
     [Authorize(Roles = "SystemOwner")]
@@ -38,6 +41,8 @@ public class UserController(UserService userService) : ControllerBase
                 request.Password,
                 request.Email,
                 request.Role);
+            
+            await auditService.LogAsync(CurrentUserId, "Created user", $"{user.Email} ({user.Role})");
             
             return Ok(user);
         }
@@ -60,11 +65,15 @@ public class UserController(UserService userService) : ControllerBase
         var target = await userService.GetUserAsync(id);
         if (target is null)
             return NotFound();
+        
+        if (id == CurrentUserId)
+            return BadRequest("You can't deactivate your own account.");
 
         if (!CanManage(target.Role))
             return Forbid();
 
         await userService.DeleteUserAsync(id);
+        await auditService.LogAsync(CurrentUserId, "Deactivated user", target.Email);
         return NoContent();
     }
     
@@ -79,6 +88,9 @@ public class UserController(UserService userService) : ControllerBase
         var target = await userService.GetUserAsync(id);
         if (target is null)
             return NotFound();
+        
+        if (id == CurrentUserId && role != target.Role)
+            return BadRequest("You can't change your own role.");
 
         // Check both the current role and the new role
         if (!CanManage(target.Role) || !CanManage(role))
@@ -90,6 +102,9 @@ public class UserController(UserService userService) : ControllerBase
 
             if (!updated)
                 return NotFound();
+            
+            await auditService.LogAsync(CurrentUserId, "Updated user",
+                $"{target.Email}: {target.UserName} → {userName}, {target.Role} → {role}");
         }
         catch (InvalidOperationException ex)
         {

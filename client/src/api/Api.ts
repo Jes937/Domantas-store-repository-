@@ -28,6 +28,14 @@ export enum HolidayAccount {
   Week6 = 1,
 }
 
+export interface AuditEntry {
+  /** @format date-time */
+  time?: string;
+  userName?: string;
+  action?: string;
+  details?: string;
+}
+
 export interface LoginResponse {
   token?: string;
 }
@@ -88,18 +96,12 @@ export interface RejectHolidayRequest {
   reason?: string;
 }
 
-export interface HolidaysDB {
-  holidayID?: string;
-  holidayName?: string;
-  /** @format date */
-  holidayDate?: string;
+export interface MainHolidayStatus {
+  /** @format int32 */
+  year?: number;
+  planned?: boolean;
 }
 
-export interface CreateHolidaysRequest {
-  name?: string;
-  /** @format date */
-  date?: string;
-}
 export interface TeamCalendarEmployee {
   userId?: string;
   userName?: string;
@@ -112,6 +114,50 @@ export interface TeamCalendarDay {
   start?: string | null;
   end?: string | null;
   isHoliday?: boolean;
+}
+
+export interface HolidaysDB {
+  holidayID?: string;
+  holidayName?: string;
+  /** @format date */
+  holidayDate?: string;
+}
+
+export interface CreateHolidaysRequest {
+  name?: string;
+  /** @format date */
+  date?: string;
+}
+
+export interface RuleParameterDto {
+  key?: string;
+  label?: string;
+  unit?: string;
+  /** @format decimal */
+  currentValue?: number;
+  versions?: RuleVersionDto[];
+}
+
+export interface RuleVersionDto {
+  id?: string;
+  /** @format decimal */
+  value?: number;
+  /** @format date */
+  effectiveFrom?: string;
+  /** @format date-time */
+  createdAt?: string;
+  createdBy?: string;
+  note?: string | null;
+  status?: string;
+}
+
+export interface RuleChangeRequest {
+  ruleKey?: string;
+  /** @format decimal */
+  value?: number;
+  /** @format date */
+  effectiveFrom?: string;
+  note?: string | null;
 }
 
 export interface ScheduleVersion {
@@ -430,6 +476,24 @@ export class HttpClient<SecurityDataType = unknown> {
 export class Api<
   SecurityDataType extends unknown,
 > extends HttpClient<SecurityDataType> {
+  audit = {
+    /**
+     * No description
+     *
+     * @tags Audit
+     * @name AuditGet
+     * @request GET:/api/audit-log
+     * @secure
+     */
+    auditGet: (params: RequestParams = {}) =>
+      this.request<AuditEntry[], any>({
+        path: `/api/audit-log`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
   auth = {
     /**
      * No description
@@ -592,6 +656,23 @@ export class Api<
      * No description
      *
      * @tags HolidayRequest
+     * @name HolidayRequestGetMainHoliday
+     * @request GET:/api/holiday-requests/main-holiday
+     * @secure
+     */
+    holidayRequestGetMainHoliday: (params: RequestParams = {}) =>
+      this.request<MainHolidayStatus, any>({
+        path: `/api/holiday-requests/main-holiday`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
      * @name HolidayRequestCancel
      * @request POST:/api/holiday-requests/{id}/cancel
      * @secure
@@ -629,11 +710,17 @@ export class Api<
      * @request POST:/api/holiday-requests/{id}/cancel-approved
      * @secure
      */
-    holidayRequestCancelApproved: (id: string, params: RequestParams = {}) =>
+    holidayRequestCancelApproved: (
+      id: string,
+      data: RejectHolidayRequest,
+      params: RequestParams = {},
+    ) =>
       this.request<Blob, any>({
         path: `/api/holiday-requests/${id}/cancel-approved`,
         method: "POST",
+        body: data,
         secure: true,
+        type: ContentType.Json,
         ...params,
       }),
 
@@ -723,6 +810,59 @@ export class Api<
         query: query,
         secure: true,
         format: "json",
+        ...params,
+      }),
+  };
+  rules = {
+    /**
+     * No description
+     *
+     * @tags Rules
+     * @name RulesGet
+     * @request GET:/rules
+     * @secure
+     */
+    rulesGet: (params: RequestParams = {}) =>
+      this.request<RuleParameterDto[], any>({
+        path: `/rules`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Rules
+     * @name RulesCreate
+     * @request POST:/rules
+     * @secure
+     */
+    rulesCreate: (data: RuleChangeRequest, params: RequestParams = {}) =>
+      this.request<RuleVersionDto, any>({
+        path: `/rules`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Rules
+     * @name RulesDelete
+     * @request DELETE:/rules/{id}
+     * @secure
+     */
+    rulesDelete: (id: string, params: RequestParams = {}) =>
+      this.request<Blob, any>({
+        path: `/rules/${id}`,
+        method: "DELETE",
+        secure: true,
         ...params,
       }),
   };

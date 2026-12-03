@@ -53,6 +53,9 @@ public class WorkScheduleService
     // Create a new period
     public async Task SaveAsync(string userId, DateOnly effectiveFrom, ScheduleTimes times)
     {
+        if (effectiveFrom < DateOnly.FromDateTime(DateTime.Today))
+            throw new ArgumentException("A work schedule can only be changed from today and forward.");
+        
         var error = times.Validate();
         if (error != null)
             throw new ArgumentException(error);
@@ -83,6 +86,9 @@ public class WorkScheduleService
     // Delete one period
     public async Task<bool> DeleteAsync(string userId, DateOnly effectiveFrom)
     {
+        if (effectiveFrom < DateOnly.FromDateTime(DateTime.Today))
+            throw new ArgumentException("A work schedule can only be changed from today and forward.");
+        
         var deleted = await _db.GetTable<DatesDB>()
             .Where(x => x.UserId == userId && x.EffectiveFrom == effectiveFrom)
             .DeleteAsync();
