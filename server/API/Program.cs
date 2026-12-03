@@ -121,11 +121,11 @@ using (var scope = app.Services.CreateScope())
     {
         UserId = userId,
         EffectiveFrom = startDate,
-        MondayStart = "08:00",    MondayEnd = "15:24",
-        TuesdayStart = "08:00",   TuesdayEnd = "15:24",
-        WednesdayStart = "08:00", WednesdayEnd = "15:24",
-        ThursdayStart = "08:00",  ThursdayEnd = "15:24",
-        FridayStart = "08:00",    FridayEnd = "15:24"
+        MondayStart = "08:00",    MondayEnd = "15:30",
+        TuesdayStart = "08:00",   TuesdayEnd = "15:30",
+        WednesdayStart = "08:00", WednesdayEnd = "15:30",
+        ThursdayStart = "08:00",  ThursdayEnd = "15:30",
+        FridayStart = "08:00",    FridayEnd = "15:00"
     });
         }
 
