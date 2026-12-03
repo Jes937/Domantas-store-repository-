@@ -11,10 +11,11 @@ public class AccrualService(UserDataBase db, RuleParameterService ruleService)
     public async Task EarnForMonthAsync(DateOnly month)
     {
         var lastDay = new DateOnly(month.Year, month.Month, 1).AddMonths(1).AddDays(-1);
+        var firstDay = new DateOnly(month.Year, month.Month, 1);
         var rules = await ruleService.LoadAsync();
 
         var users = await db.GetTable<UserDB>()
-            .Where(u => u.IsActive && u.StartDate <= lastDay)
+            .Where(u => u.StartDate <= lastDay && (u.EndDate == null || u.EndDate >= firstDay))
             .ToListAsync();
 
         foreach (var user in users)
@@ -30,21 +31,23 @@ public class AccrualService(UserDataBase db, RuleParameterService ruleService)
             if (alreadyEarned || schedule == null)
                 continue;
 
+            var share = HolidayAccrual.ShareOfMonth(lastDay, user.StartDate, user.EndDate);
+
             await using var transaction = await db.BeginTransactionAsync();
-            await Earn(user.UserId, schedule, HolidayAccount.Week1To5, lastDay, rules);
-            await Earn(user.UserId, schedule, HolidayAccount.Week6, lastDay, rules);
+            await Earn(user.UserId, schedule, HolidayAccount.Week1To5, lastDay, rules, share);
+            await Earn(user.UserId, schedule, HolidayAccount.Week6, lastDay, rules, share);
             await transaction.CommitAsync();
         }
     }
 
-    private Task Earn(string userId, DatesDB schedule, HolidayAccount account, DateOnly lastDay, RuleSet rules) =>
+    private Task Earn(string userId, DatesDB schedule, HolidayAccount account, DateOnly lastDay, RuleSet rules, decimal share) =>
         db.InsertAsync(new LedgerEntriesDB
         {
             EntryId = Guid.NewGuid().ToString(),
             UserId = userId,
             Account = account,
             EntryType = LedgerEntryType.Accrual,
-            Hours = HolidayAccrual.MonthlyHours(schedule, account, rules, lastDay),
+            Hours = Math.Round(HolidayAccrual.MonthlyHours(schedule, account, rules, lastDay) * share, 2),
             EntryDate = lastDay,
             ExpiresOn = HolidayExpiry.ExpiresOn(account, lastDay, rules)
         });
