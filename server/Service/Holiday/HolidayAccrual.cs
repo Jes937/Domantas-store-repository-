@@ -37,4 +37,6 @@ public static class HolidayAccrual
 
         return total;
     }
+    
+    public static decimal ShareOfMonth(DateOnly month, DateOnly startDate, DateOnly? endDate) => 1m;
 }
