@@ -74,7 +74,90 @@ public class TransferService(UserDataBase db, BalanceService balanceService)
                 select new PendingTransfer(t.RequestId, u.UserName, t.Hours, t.Submitted))
             .ToListAsync();
     }
+    
+    //Accountant approves: the hours move to the next holiday period
+    public async Task ApproveAsync(string requestId, string accountantId)
+    {
+        //1. Find the request, it must still be waiting
+        var transfer = await db.GetTable<TransferRequestDB>()
+            .FirstOrDefaultAsync(x => x.RequestId == requestId && x.Status == RequestStatus.Pending)
+            ?? throw new ArgumentException("Request not found or already decided.");
+        
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        
+        //2. Find the holiday that expires first (the one we save)
+        var oldExpiry = await db.GetTable<LedgerEntriesDB>()
+            .Where(e => e.UserId == transfer.UserId
+                        && e.Account == HolidayAccount.Week1To5
+                        && e.Hours > 0
+                        && e.ExpiresOn >= today)
+            .MinAsync(e => e.ExpiresOn) 
+            ?? throw new InvalidOperationException("There is no holiday left to transfer");
 
+        var newExpiry = oldExpiry.AddYears(1);
+        
+        //3. Everything below happens together, or not at all
+        await using var transaction = await db.BeginTransactionAsync();
+        
+        //4. Mark it approved - only if it is still pending
+        var updated = await db.GetTable<TransferRequestDB>()
+            .Where(x => x.RequestId == requestId && x.Status == RequestStatus.Pending)
+            .Set(x => x.Status, RequestStatus.Approved)
+            .Set(x => x.DecidedBy, accountantId)
+            .Set(x => x.Decided, DateTime.UtcNow)
+            .UpdateAsync();
+        
+        if (updated == 0)
+            throw new ArgumentException("Request not found or already decided.");
+        
+        //5. Take the hours out of the period that is about to expire
+        await db.InsertAsync(new LedgerEntriesDB
+        {
+            EntryId = Guid.NewGuid().ToString(),
+            UserId = transfer.UserId,
+            Account = HolidayAccount.Week1To5,
+            EntryType = LedgerEntryType.Transfer,
+            Hours = -transfer.Hours,
+            EntryDate = today,
+            ExpiresOn = oldExpiry,
+            RequestId = transfer.RequestId,
+            Note = $"Transferred to the period ending {newExpiry:dd-MM-yyyy}"
+        });
+        
+        //6. Put the same hours back with one more year to use them
+        await db.InsertAsync(new LedgerEntriesDB
+        {
+            EntryId = Guid.NewGuid().ToString(),
+            UserId = transfer.UserId,
+            Account = HolidayAccount.Week1To5,
+            EntryType = LedgerEntryType.Transfer,
+            Hours = transfer.Hours,
+            EntryDate = today,
+            ExpiresOn = newExpiry,
+            RequestId = transfer.RequestId,
+            Note = $"Transferred from the period ending {oldExpiry:dd-MM-yyyy}"
+        });
+        
+        //7. Save it all
+        await transaction.CommitAsync();
+    }
+    
+    //Accountant rejects: nothing moves, the reason is saved
+    public async Task RejectAsync(string requestId, string accountantId, string reason)
+    {
+        //1. A reason is required
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        
+        //2. Mark it rejected - only if it is still pending
+        var updated = await db.GetTable<TransferRequestDB>()
+            .Where(x => x.RequestId == requestId && x.Status == RequestStatus.Pending)
+            .Set(x => x.Status, RequestStatus.Rejected)
+            .Set(x => x.DecidedBy, accountantId)
+            .Set(x => x.Decided, DateTime.UtcNow)
+            .Set(x => x.DecisionNote, reason.Trim())
+            .UpdateAsync();
+    }
+    
     private static TransferRequestSummary ToSummary(TransferRequestDB t) =>
-        new(t.RequestId, t.Hours, t.Status, t.Submitted, t.DecisionNote);
+             new(t.RequestId, t.Hours, t.Status, t.Submitted, t.DecisionNote);
 }
