@@ -145,4 +145,16 @@ public class HolidayAccrualTests
                 new DateOnly(2026, 12, 31),
                 rules));
     }
+
+    [Fact]
+    public void StartedMidMonth_GetsTheDaysWorked()
+    {
+        Assert.Equal(0.5m, HolidayAccrual.ShareOfMonth(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 16), null));
+    }
+
+    [Fact]
+    public void LeftMidMonth_GetsTheDaysWorked()
+    {
+        Assert.Equal(0.5m, HolidayAccrual.ShareOfMonth(new DateOnly(2026, 11, 1), new DateOnly(2025, 9, 1), new DateOnly(2026, 11, 15)));
+    }
 }
