@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { api } from "../api/client";
 import { HolidayAccount, type PendingRequest } from "../api/Api";
+import { PendingTransfersCard } from "../components/PendingTransfersCard";
 
 const MAX_REASON = 500;
 
@@ -185,6 +186,7 @@ export function ApprovalsPage() {
                     </table>
                 </div>
             )}
+            <PendingTransfersCard />
             <div className="card" style={{ marginTop: 24 }}>
                 <h2>Approved holidays</h2>
 

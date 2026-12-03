@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-
+import { TransferCard } from "../components/TransferCard";
 import { api } from "../api/client";
 import {
     HolidayAccount,
@@ -348,15 +348,8 @@ export function HomePage() {
                         )}
                     </div>
 
-                    {/* Transfer (not built yet - shown switched off) */}
-                    <div className="card overview-transfer">
-                        <h2>⇄ Transfer to next year</h2>
-                        <p>Up to 1 week of unused holiday can move on, with the accountant's approval and a written agreement.</p>
-                        <div className="overview-transfer-foot">
-                            <button type="button" className="btn" disabled>Request transfer</button>
-                            <span>Switched off by the company for now</span>
-                        </div>
-                    </div>
+                    {/* Transfer to next year (#41) */}
+                    <TransferCard maxHours={weekTotal} />
                 </div>
             </div>
 

@@ -1742,3 +1742,40 @@ h1 {
   background: transparent;
   color: #c3ccd3;
 }
+
+/* ---------- Transfer card (Overview) ---------- */
+.transfer-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.transfer-status small {
+  width: 100%;
+  color: var(--danger);
+}
+
+.transfer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.transfer-row {
+  display: flex;
+  gap: 8px;
+}
+
+.transfer-row input {
+  width: 110px;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid #c3ccd3;
+  border-radius: 10px;
+  font: inherit;
+}

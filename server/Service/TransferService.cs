@@ -10,6 +10,10 @@ public class TransferService(UserDataBase db, BalanceService balanceService)
 {
     public async Task<TransferRequestSummary> CreateAsync(string userId, CreateTransferRequest request)
     {
+        // Rule 0: the number of hours must make sense
+        if (request.Hours <= 0)
+            throw new ArgumentException("Enter a number of hours above 0.");
+        
         //Rule 1: only ONE transfer request waiting at a time
         var alreadyPending = await db.GetTable<TransferRequestDB>()
             .AnyAsync(x => x.UserId == userId && x.Status == RequestStatus.Pending);
@@ -28,8 +32,20 @@ public class TransferService(UserDataBase db, BalanceService balanceService)
 
         var oneWeek = schedule.Monday + schedule.Tuesday + schedule.Wednesday + schedule.Thursday + schedule.Friday;
 
-        if (request.Hours > oneWeek)
-            throw new ArgumentException($"You can transfer at most one week ({oneWeek:0.00} hours).");
+        // Already approved transfers this holiday year (1 Sep - 31 Aug) count towards the one week
+        var yearStart = new DateTime(today.Month >= 9 ? today.Year : today.Year - 1, 9, 1);
+
+        var alreadyTransferred = await db.GetTable<TransferRequestDB>()
+            .Where(x => x.UserId == userId
+                        && x.Status == RequestStatus.Approved
+                        && x.Submitted >= yearStart)
+            .SumAsync(x => x.Hours);
+
+        var left = oneWeek - alreadyTransferred;
+
+        if (request.Hours > left)
+            throw new ArgumentException(
+                $"You can transfer at most one week ({oneWeek:0.00} hours) per year. You have {left:0.00} hours left to transfer.");
         
         //Rule 3: Never more than you have free in weeks 1-5
         var balance = await balanceService.GetAsync(userId);
