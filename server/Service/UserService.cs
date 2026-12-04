@@ -1,5 +1,4 @@
-﻿
-using Infrastructure;
+﻿using Infrastructure;
 using Infrastructure.Enums;
 using LinqToDB;
 using LinqToDB.Async;
@@ -22,7 +21,7 @@ public class UserService
         string username,
         string password,
         string email,
-        Roles role, 
+        Roles role,
         //Idea of what we could at as a security feature
         //string passwordQuestion,
         //string passwordAnswer,
@@ -30,29 +29,28 @@ public class UserService
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(username);
         ArgumentException.ThrowIfNullOrWhiteSpace(password);
-        
+
         //Everyone has a working email at Business Esbjerg
         ArgumentException.ThrowIfNullOrEmpty(email);
         email = email.Trim().ToLowerInvariant();
         const string domain = "@businessesbjerg.com";
         if (!email.EndsWith(domain) || email.Length <= domain.Length)
             throw  new ArgumentException("The email must end with @businessesbjerg.com");
-        
+
         if (await _db.GetTable<UserDB>().AnyAsync(x => x.Email == email, ct))
             throw new InvalidOperationException("A user with this email already exists");
-        
+
         //Password length can be made longer if necesarry
         if (password.Length < 8)
             throw new ArgumentException("Password must be at least 8 characters long");
-        
+
         if (await _db.GetTable<UserDB>().AnyAsync(x => x.UserName == username, ct))
             throw new InvalidOperationException("User with the same username already exists");
-        
-        // There can only be one active accountant and one active system owner
+
         if (role != Roles.Employee &&
             await _db.GetTable<UserDB>().AnyAsync(x => x.Role == role && x.IsActive, ct))
             throw new InvalidOperationException($"There is already an active {role} account");
-        
+
         var user = new UserDB
         {
             UserId = Guid.NewGuid().ToString(),
@@ -63,7 +61,7 @@ public class UserService
             IsActive = true,
             StartDate = DateOnly.FromDateTime(DateTime.Today)
         };
-        
+
         await _db.InsertAsync(user, token: ct);
         return ToSummary(user);
     }
@@ -86,8 +84,8 @@ public class UserService
         CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userName);
-        
-        // Same rule when changing role - but don't count the user being updated
+
+
         if (role != Roles.Employee &&
             await _db.GetTable<UserDB>().AnyAsync(x => x.Role == role && x.IsActive && x.UserId != userId, ct))
             throw new InvalidOperationException($"There is already an active {role} account");
@@ -114,6 +112,30 @@ public class UserService
         return updated > 0;
     }
 
+    public async Task<bool> ActivateUserAsync(
+        string userId,
+        CancellationToken ct = default)
+    {
+        var user = await _db.GetTable<UserDB>()
+            .FirstOrDefaultAsync(x => x.UserId == userId, ct);
+
+        if (user is null || user.IsActive)
+            return false;
+
+
+        if (user.Role != Roles.Employee &&
+            await _db.GetTable<UserDB>().AnyAsync(x => x.Role == user.Role && x.IsActive, ct))
+            throw new InvalidOperationException($"There is already an active {user.Role} account");
+
+        var updated = await _db.GetTable<UserDB>()
+            .Where(x => x.UserId == userId && !x.IsActive)
+            .Set(x => x.IsActive, true)
+            .Set(x => x.EndDate, (DateOnly?)null)
+            .UpdateAsync(ct);
+
+        return updated > 0;
+    }
+
     public async Task<List<UserSummary>> GetAllUsersAsync(
         CancellationToken ct = default)
     {
@@ -125,8 +147,4 @@ public class UserService
     {
         return new UserSummary(user);
     }
-    
-    
-    
-        
 }
