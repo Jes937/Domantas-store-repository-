@@ -10,6 +10,7 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
 {
     public async Task<HolidayRequestSummary> CreateAsync(string userId, CreateHolidayRequest request)
     {
+        var list = db.GetTable<HolidaysDB>().Where(e => e.HolidayDate.Between(request.StartDate, request.EndDate)).ToList();
         if (request.EndDate < request.StartDate)
             throw new ArgumentException("End date must be on or after start date");
 
@@ -30,7 +31,7 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
 
         var daysOff = new List<DateOnly>();
 
-        var hours = HolidayCalculator.HoursFor(request.StartDate, request.EndDate, schedules, daysOff);
+        var hours = HolidayCalculator.HoursFor(request.StartDate, request.EndDate, schedules, daysOff, list);
 
         if (hours == 0)
             throw new ArgumentException("The chosen days are not working days");
@@ -52,7 +53,7 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
         {
             // 1 week = this employee's own week
             var weeklyHours = HolidayCalculator.HoursFor(
-                request.StartDate, request.StartDate.AddDays(6), schedules, daysOff);
+                request.StartDate, request.StartDate.AddDays(6), schedules, daysOff,list);
 
             // Holiday debt is allowed
             if (afterAtStart < -weeklyHours)
