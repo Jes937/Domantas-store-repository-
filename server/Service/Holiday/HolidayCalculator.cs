@@ -8,7 +8,8 @@ public static class HolidayCalculator
         DateOnly from,
         DateOnly to,
         IEnumerable<DatesDB> schedules,
-        IEnumerable<DateOnly> daysOff)
+        IEnumerable<DateOnly> daysOff,
+        List<HolidaysDB> holidays = null)
     {
         if (to < from)
             throw new ArgumentException("End date must be on or after start date");
@@ -23,6 +24,8 @@ public static class HolidayCalculator
             if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
                 continue;
             if (daysOffSet.Contains(day))
+                continue;
+            if(holidays != null && holidays.Any(e => e.HolidayDate == day))
                 continue;
             
             var schedule = scheduleHistory.LastOrDefault(s => s.EffectiveFrom <= day)
