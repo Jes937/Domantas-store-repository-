@@ -6,5 +6,6 @@ public enum LedgerEntryType
     Taken = 1,
     Transfer = 2,
     Payout = 3,
-    Adjustment = 4
+    Adjustment = 4,
+    Conversion = 5
 }
