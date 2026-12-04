@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Roles } from "../api/Api";
 import type { UserSummary } from "../api/Api";
@@ -200,10 +200,26 @@ export function EmployeesPage() {
     const [panelOpen, setPanelOpen] = useState(false);
     const [notice, setNotice] = useState<string | null>(null);
 
+    // Deactivate / activate with a confirm popup
+    const [pending, setPending] = useState<UserSummary | null>(null);
+    const [saving, setSaving] = useState(false);
+    const [actionError, setActionError] = useState<string | null>(null);
+
     const currentRole = getCurrentUser()?.role;
 
     const isSystemOwner = currentRole === "SystemOwner";
     const isEmployee = currentRole === "Employee";
+
+    // useMemo keeps the arrays stable, so EmployeesCalendar doesn't reload on every render
+    const activeEmployees = useMemo(() => employees.filter(e => e.isActive), [employees]);
+
+    const deactivatedEmployees = useMemo(
+        () =>
+            employees
+                .filter(e => !e.isActive)
+                .sort((a, b) => (b.startDate ?? "").localeCompare(a.startDate ?? "")), // newest first
+        [employees]
+    );
 
     useEffect(() => {
         api.user.userGetAll()
@@ -222,6 +238,34 @@ export function EmployeesPage() {
         setNotice(`${user.userName} is created and can log in as ${user.email}.`);
         // Add the new person to the list
         setEmployees(previous => [...previous, user]);
+    }
+
+    async function confirmToggle() {
+        if (!pending) return;
+
+        const activate = !pending.isActive;
+        setSaving(true);
+        setActionError(null);
+
+        try {
+            if (activate) await api.user.userActivate(pending.userId!);
+            else await api.user.userDelete(pending.userId!);
+
+            setEmployees(previous =>
+                previous.map(e => (e.userId === pending.userId ? { ...e, isActive: activate } : e))
+            );
+        } catch (err) {
+            const status = (err as { status?: number }).status;
+
+            setActionError(
+                status === 409 && pending.role !== undefined
+                    ? `There is already an active ${Roles[pending.role]} account, so ${pending.userName} can't be activated.`
+                    : `Could not ${activate ? "activate" : "deactivate"} ${pending.userName}.`
+            );
+        } finally {
+            setSaving(false);
+            setPending(null);
+        }
     }
 
     return (
@@ -263,6 +307,7 @@ export function EmployeesPage() {
             )}
 
             {error && <p className="alert" role="alert">{error}</p>}
+            {actionError && <p className="alert" role="alert">{actionError}</p>}
 
             {!error && !isEmployee && (
                 <div className="card" style={{ padding: 0, overflowX: "auto" }}>
@@ -273,25 +318,30 @@ export function EmployeesPage() {
                             <th>Work email</th>
                             <th>Role</th>
                             <th>Started</th>
-                            <th>Status</th>
                             <th>Work schedule</th>
+                            {isSystemOwner && <th>Account</th>}
                         </tr>
                         </thead>
                         <tbody>
-                        {employees.map(employee => (
+                        {activeEmployees.map(employee => (
                             <tr key={employee.userId}>
                                 <td style={{ fontWeight: 600 }}>{employee.userName}</td>
                                 <td>{employee.email}</td>
                                 <td>{employee.role !== undefined ? Roles[employee.role] : "–"}</td>
                                 <td>{employee.startDate ?? "–"}</td>
                                 <td>
-                                    <span className={employee.isActive ? "badge badge-approved" : "badge badge-neutral"}>
-                                        {employee.isActive ? "Active" : "Deactivated"}
-                                    </span>
-                                </td>
-                                <td>
                                     <Link to={`/users/${employee.userId}/schedule`}>Open</Link>
                                 </td>
+                                {isSystemOwner && (
+                                    <td>
+                                        {/* there is only one system owner, and it is the logged-in user */}
+                                        {employee.role !== Roles.SystemOwner && (
+                                            <button type="button" className="btn" onClick={() => setPending(employee)}>
+                                                Deactivate
+                                            </button>
+                                        )}
+                                    </td>
+                                )}
                             </tr>
                         ))}
                         </tbody>
@@ -299,10 +349,83 @@ export function EmployeesPage() {
                 </div>
             )}
 
-            {!error && <EmployeesCalendar employees={employees} />}
+            {!error && !isEmployee && (
+                <section style={{ marginTop: 20 }}>
+                    <h2>Deactivated employees</h2>
+                    <div className="card" style={{ padding: 0, overflowX: "auto" }}>
+                        <table className="table">
+                            <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Work email</th>
+                                <th>Role</th>
+                                <th>Started</th>
+                                {isSystemOwner && <th>Account</th>}
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {deactivatedEmployees.length === 0 && (
+                                <tr>
+                                    <td colSpan={isSystemOwner ? 5 : 4}>No deactivated employees.</td>
+                                </tr>
+                            )}
+                            {deactivatedEmployees.map(employee => (
+                                <tr key={employee.userId}>
+                                    <td style={{ fontWeight: 600 }}>{employee.userName}</td>
+                                    <td>{employee.email}</td>
+                                    <td>{employee.role !== undefined ? Roles[employee.role] : "–"}</td>
+                                    <td>{employee.startDate ?? "–"}</td>
+                                    {isSystemOwner && (
+                                        <td>
+                                            <button type="button" className="btn" onClick={() => setPending(employee)}>
+                                                Activate
+                                            </button>
+                                        </td>
+                                    )}
+                                </tr>
+                            ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            )}
+
+            {!error && <EmployeesCalendar employees={activeEmployees} />}
 
             {panelOpen && (
                 <AddEmployeePanel onClose={() => setPanelOpen(false)} onCreated={handleCreated} />
+            )}
+
+            {pending && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    onClick={() => !saving && setPending(null)}
+                    style={{
+                        position: "fixed", inset: 0, zIndex: 50,
+                        background: "rgba(0, 0, 0, 0.45)",
+                        display: "grid", placeItems: "center"
+                    }}
+                >
+                    <div className="card" style={{ maxWidth: 420, padding: 24 }} onClick={e => e.stopPropagation()}>
+                        <h2 style={{ marginTop: 0 }}>
+                            {pending.isActive ? "Deactivate" : "Activate"} {pending.userName}?
+                        </h2>
+                        <p>
+                            {pending.isActive
+                                ? "They will no longer be able to log in. You can activate them again later."
+                                : "They will be able to log in again."}
+                        </p>
+                        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+                            <button type="button" className="btn" disabled={saving} onClick={() => setPending(null)}>
+                                Cancel
+                            </button>
+                            <button type="button" className="btn btn-primary" disabled={saving} onClick={confirmToggle}>
+                                {pending.isActive ? "Deactivate" : "Activate"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
             )}
         </section>
     );

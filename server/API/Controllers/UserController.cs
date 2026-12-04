@@ -75,6 +75,32 @@ public class UserController(UserService userService, AuditService auditService) 
         await userService.DeleteUserAsync(id);
         await auditService.LogAsync(CurrentUserId, "Deactivated user", target.Email);
         return NoContent();
+
+    }
+    [HttpPost("{id}/activate")]
+    [Authorize(Roles = "SystemOwner")]
+    public async Task<IActionResult> Activate(string id)
+    {
+        var target = await userService.GetUserAsync(id);
+        if (target is null)
+            return NotFound();
+
+        if (!CanManage(target.Role))
+            return Forbid();
+
+        try
+        {
+            if (!await userService.ActivateUserAsync(id))
+                return BadRequest("This user is already active.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            // e.g. there is already an active accountant
+            return Conflict(ex.Message);
+        }
+
+        await auditService.LogAsync(CurrentUserId, "Activated user", target.Email);
+        return NoContent();
     }
     
     // UPDATE 
