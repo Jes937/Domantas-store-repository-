@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { PendingTransfer } from "../api/Api";
+import { useDialog } from "./useDialog";
 
 // Reads the error message the API sends back
 async function errorText(err: unknown, fallback: string) {
@@ -18,6 +19,7 @@ export function PendingTransfersCard() {
     const [transfers, setTransfers] = useState<PendingTransfer[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const { confirm, prompt, dialog } = useDialog();
 
     useEffect(() => {
         void load();
@@ -27,13 +29,20 @@ export function PendingTransfersCard() {
         try {
             const res = await api.transfer.transferGetPending();
             setTransfers(res.data);
+            // Tell the sidebar badge to update
+            window.dispatchEvent(new Event("approvals-changed"));
         } catch {
             setError("Could not load transfer requests.");
         }
     }
 
     async function approve(t: PendingTransfer) {
-        if (!window.confirm(`Approve moving ${(t.hours ?? 0).toFixed(2)} hours for ${t.userName} to the next holiday period?`)) return;
+        const ok = await confirm({
+            title: "Approve transfer?",
+            message: <>Move <strong>{(t.hours ?? 0).toFixed(2)} hours</strong> for {t.userName} to the next holiday period.</>,
+            confirmLabel: "Approve",
+        });
+        if (!ok) return;
 
         setBusy(true);
         setError(null);
@@ -49,19 +58,20 @@ export function PendingTransfersCard() {
     }
 
     async function reject(t: PendingTransfer) {
-        const reason = window.prompt(`Reject the transfer for ${t.userName}?\n\nWrite the reason (the employee will see it):`);
+        const reason = await prompt({
+            title: "Reject transfer?",
+            message: <>{t.userName} asked to move {(t.hours ?? 0).toFixed(2)} hours.</>,
+            inputLabel: "Reason (the employee will see it)",
+            confirmLabel: "Reject",
+            danger: true,
+        });
         if (reason === null) return;
-
-        if (reason.trim() === "") {
-            setError("Write a reason, so the employee knows why.");
-            return;
-        }
 
         setBusy(true);
         setError(null);
 
         try {
-            await api.transfer.transferReject(t.requestId!, { reason: reason.trim() });
+            await api.transfer.transferReject(t.requestId!, { reason });
             await load();
         } catch (err) {
             setError(await errorText(err, "Could not reject the transfer."));
@@ -72,6 +82,7 @@ export function PendingTransfersCard() {
 
     return (
         <div className="card" style={{ marginTop: 24 }}>
+            {dialog}
             <h2>Transfer requests</h2>
             <p className="muted">Employees asking to move up to one week of holiday to the next period.</p>
 

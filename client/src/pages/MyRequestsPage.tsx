@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { HolidayAccount, RequestStatus } from "../api/Api";
 import type { HolidayRequestSummary } from "../api/Api";
+import { useDialog } from "../components/useDialog";
 
 async function errorText(err: unknown, fallback: string) {
     return err instanceof Response ? await err.text() : fallback;
@@ -31,6 +32,7 @@ export function MyRequestsPage() {
     const [actionError, setActionError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [cancellingId, setCancellingId] = useState<string | null>(null);
+    const { confirm, dialog } = useDialog();
 
     useEffect(() => {
         void loadRequests();
@@ -53,7 +55,14 @@ export function MyRequestsPage() {
     async function cancel(request: HolidayRequestSummary) {
         const period = `${niceDate(request.startDate)} – ${niceDate(request.endDate)}`;
 
-        if (!window.confirm(`Cancel your request for ${period}?`)) return;
+        const ok = await confirm({
+            title: "Cancel this request?",
+            message: <>{period} · {(request.hours ?? 0).toFixed(2)} hours</>,
+            confirmLabel: "Cancel request",
+            cancelLabel: "Keep it",
+            danger: true,
+        });
+        if (!ok) return;
 
         setCancellingId(request.requestId ?? null);
         setActionError(null);
@@ -77,6 +86,7 @@ export function MyRequestsPage() {
 
     return (
         <section>
+            {dialog}
             <div className="page-header page-header-row">
                 <div>
                     <h1>My requests</h1>
