@@ -6,7 +6,7 @@ using Service.Holiday;
 
 namespace Service;
 
-public record AccountBalance(HolidayAccount Account, decimal Hours, DateOnly? ExpiresOn);
+public record AccountBalance(HolidayAccount Account, decimal Hours, DateOnly? ExpiresOn, decimal ExpiringHours);
 
 public class BalanceService(UserDataBase db, RuleParameterService ruleService)
 {
@@ -28,11 +28,16 @@ public class BalanceService(UserDataBase db, RuleParameterService ruleService)
             if (onDate > today)
                 hours += HolidayAccrual.EarnedBetween(schedules, account, today, onDate, rules);
 
-            var expiresOn = entries
-                .Where(e => e.Account == account && e.ExpiresOn >= onDate)
-                .Min(e => e.ExpiresOn);
+            var mine = entries.Where(e => e.Account == account).ToList();
+            var used = -mine.Where(e => !HolidayBalance.IsEarned(e)).Sum(e => e.Hours)
+                       + request.Where(r => r.Account == account && r.Status == RequestStatus.Pending).Sum(r => r.Hours);
 
-            return new AccountBalance(account, hours, hours > 0 ? expiresOn : null);
+            var next = HolidayConversion.Remaining(mine.Where(HolidayBalance.IsEarned), used)
+                .FirstOrDefault(p => p.Entry.ExpiresOn >= onDate);
+
+            return hours > 0
+                ? new AccountBalance(account, hours, next.Entry?.ExpiresOn, next.Left)
+                : new AccountBalance(account, hours, null, 0);
         }
     }
 }
