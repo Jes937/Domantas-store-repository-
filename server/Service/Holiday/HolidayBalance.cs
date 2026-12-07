@@ -26,7 +26,8 @@ public static class HolidayBalance
     }
     
     // Earned monthly accrual, or hours put back by an approved transfer
-    private static bool IsEarned(LedgerEntriesDB e) => 
+    public static bool IsEarned(LedgerEntriesDB e) => 
         e.EntryType == LedgerEntryType.Accrual
+        || e.EntryType == LedgerEntryType.Conversion
         || (e.EntryType == LedgerEntryType.Transfer && e.Hours > 0);
 }

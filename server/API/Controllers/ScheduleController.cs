@@ -13,12 +13,15 @@ public class ScheduleController : ControllerBase
     private readonly WorkScheduleService _scheduleService;
     private readonly UserService _userService;
     private readonly AuditService _auditService;
+    private readonly ScheduleChangeService _scheduleChangeService;
 
-    public ScheduleController(WorkScheduleService scheduleService, UserService userService, AuditService auditService)
+
+    public ScheduleController(WorkScheduleService scheduleService, UserService userService, AuditService auditService, ScheduleChangeService scheduleChangeService)
     {
         _scheduleService = scheduleService;
         _userService = userService;
         _auditService = auditService;
+        _scheduleChangeService = scheduleChangeService;
     }
     
     private string CurrentUserId => User.FindFirst(ClaimTypes.NameIdentifier)!.Value;
@@ -75,6 +78,10 @@ public class ScheduleController : ControllerBase
             
             await _auditService.LogAsync(CurrentUserId, "Saved work schedule",
                 $"{user.Email} from {effectiveFrom:yyyy-MM-dd}");
+            
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            if (effectiveFrom <= today)
+                await _scheduleChangeService.ConvertDueAsync(today, userId);
         }
         catch (ArgumentException ex)
         {

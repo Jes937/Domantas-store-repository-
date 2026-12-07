@@ -11,6 +11,9 @@ public class DatesDB
     [PrimaryKey(1), Column("EffectiveFrom")]
     public DateOnly EffectiveFrom { get; set; }
 
+    [Column("BalanceConverted"), NotNull]
+    public bool BalanceConverted { get; set; }
+    
     // Start and end per weekday as "HH:mm". Both null = day off
 
     [Column("MondayStart"), Nullable]

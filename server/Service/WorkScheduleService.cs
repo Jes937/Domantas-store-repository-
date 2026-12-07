@@ -56,6 +56,10 @@ public class WorkScheduleService
         if (effectiveFrom < DateOnly.FromDateTime(DateTime.Today))
             throw new ArgumentException("A work schedule can only be changed from today and forward.");
         
+        if (await _db.GetTable<DatesDB>().AnyAsync(x =>
+                x.UserId == userId && x.EffectiveFrom == effectiveFrom && x.BalanceConverted))
+            throw new ArgumentException("This schedule is already in use. Add a new one from tomorrow.");
+        
         var error = times.Validate();
         if (error != null)
             throw new ArgumentException(error);
@@ -88,6 +92,10 @@ public class WorkScheduleService
     {
         if (effectiveFrom < DateOnly.FromDateTime(DateTime.Today))
             throw new ArgumentException("A work schedule can only be changed from today and forward.");
+        
+        if (await _db.GetTable<DatesDB>().AnyAsync(x =>
+                x.UserId == userId && x.EffectiveFrom == effectiveFrom && x.BalanceConverted))
+            throw new ArgumentException("This schedule is already in use. Add a new one from tomorrow.");
         
         var deleted = await _db.GetTable<DatesDB>()
             .Where(x => x.UserId == userId && x.EffectiveFrom == effectiveFrom)

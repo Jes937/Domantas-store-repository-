@@ -13,10 +13,13 @@ public class AccrualJob(IServiceScopeFactory scopes, ILogger<AccrualJob> logger)
             try
             {
                 using var scope = scopes.CreateScope();
+                var today = DateOnly.FromDateTime(DateTime.Today);
+                
                 var accrual = scope.ServiceProvider.GetRequiredService<AccrualService>();
-
-                var lastMonth = DateOnly.FromDateTime(DateTime.Today).AddMonths(-1);
-                await accrual.EarnForMonthAsync(lastMonth);
+                await accrual.EarnForMonthAsync(today.AddMonths(-1));
+                
+                var scheduleChange = scope.ServiceProvider.GetRequiredService<ScheduleChangeService>();
+                await scheduleChange.ConvertDueAsync(today);
             }
             catch (Exception ex)
             {

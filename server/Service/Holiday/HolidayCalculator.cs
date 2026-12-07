@@ -9,7 +9,7 @@ public static class HolidayCalculator
         DateOnly to,
         IEnumerable<DatesDB> schedules,
         IEnumerable<DateOnly> daysOff,
-        List<HolidaysDB> holidays = null)
+        List<HolidaysDB>? holidays = null)
     {
         if (to < from)
             throw new ArgumentException("End date must be on or after start date");

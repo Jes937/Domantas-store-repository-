@@ -103,6 +103,11 @@ Each test user also gets a full time work schedule (Mon-Thu 08:00-15:30, Fri 08:
 - Main holiday needs 3 months notice, other holiday 1 month. The 6th week has no notice.
 - Starting or leaving mid-month: holiday is earned for the calendar days employed that month (days employed ÷ days in the month). A whole month always gives the full amount.
 
+- If an employee's work schedule changes, they keep the same number of holiday days (clarification 26). Only the hours change. A holiday day = weekly hours / 5, so 37 h = 7.4 h per day and 22.5 h = 4.5 h per day.
+- The balance is converted on the day the new schedule starts. Each part of the balance keeps its own expiry date, and holiday that is already booked after that day gets the new hours.
+- A schedule that has started can't be changed or deleted. Make a new one from tomorrow instead.
+- "Plan ahead" only shows the new balance from the day the schedule changes.
+
 ## UI guide (frontend)
 
 All pages follow the design in `docs/Holiday Planner modern app concept.pdf`.
