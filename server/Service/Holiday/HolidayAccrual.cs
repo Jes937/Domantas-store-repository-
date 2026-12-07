@@ -54,4 +54,27 @@ public static class HolidayAccrual
 
         return (decimal)daysEmployed / daysInMonth;
     }
+    
+    public static decimal EarnedInMonth(IEnumerable<DatesDB> schedules, HolidayAccount account, RuleSet rules,
+        DateOnly month, DateOnly startDate, DateOnly? endDate)
+    {
+        var lastDay = new DateOnly(month.Year, month.Month, 1).AddMonths(1).AddDays(-1);
+        var ordered = schedules.OrderBy(s => s.EffectiveFrom).ToList();
+        decimal total = 0;
+
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            var from = ordered[i].EffectiveFrom > startDate ? ordered[i].EffectiveFrom : startDate;
+            
+            DateOnly? to = endDate;
+            if (i + 1 < ordered.Count)
+            {
+                var dayBeforeNext = ordered[i + 1].EffectiveFrom.AddDays(-1);
+                to = endDate == null || dayBeforeNext < endDate ? dayBeforeNext : endDate;
+            }
+            total += MonthlyHours(ordered[i], account, rules, lastDay) * ShareOfMonth(month, from, to);
+        }
+
+        return Math.Round(total, 2);
+    }
 }
