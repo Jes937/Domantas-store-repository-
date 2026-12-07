@@ -300,7 +300,7 @@ export function HomePage() {
                                 <div><span>Planned</span><b>{h(plannedW)} h</b></div>
                                 <div><span>Earned per month</span><b>{h((weekTotal * 5) / 12)} h</b></div>
                                 <small>
-                                    {weeks1To5?.expiresOn ? `Use by ${shortDate(weeks1To5.expiresOn)}` : "Main holiday"}
+                                    {weeks1To5?.expiresOn ? `${h(weeks1To5.expiringHours ?? 0)} h expire on ${shortDate(weeks1To5.expiresOn)}` : "Main holiday"}
                                 </small>
                             </div>
                         </div>
@@ -315,7 +315,7 @@ export function HomePage() {
                                 <div><span>Used</span><b>{h(usedS)} h</b></div>
                                 <small>
                                     Separate account
-                                    {week6?.expiresOn ? ` · use by ${shortDate(week6.expiresOn)}` : ""}
+                                    {week6?.expiresOn ? ` · ${h(week6.expiringHours ?? 0)} h expire on ${shortDate(week6.expiresOn)}` : ""}
                                 </small>
                             </div>
                         </div>
