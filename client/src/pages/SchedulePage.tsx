@@ -49,6 +49,48 @@ const emptyForm: FormTimes = {
     sunday: { start: "", end: "" },
 };
 
+
+const TIME_OPTIONS: string[] = [];
+
+for (let h = 0; h < 24; h++) {
+    for (const m of ["00", "15", "30", "45"]) {
+        TIME_OPTIONS.push(String(h).padStart(2, "0") + ":" + m);
+    }
+}
+
+type TimeSelectProps = {
+    value: string; // "HH:mm" or ""
+    label: string;
+    disabled?: boolean;
+    className?: string;
+    invalid?: boolean;
+    onChange: (value: string) => void;
+};
+
+function TimeSelect({ value, label, disabled, className, invalid, onChange }: TimeSelectProps) {
+    // Keep odd times from the backend (e.g. 08:10) selectable
+    const options =
+        value && !TIME_OPTIONS.includes(value)
+            ? [...TIME_OPTIONS, value].sort()
+            : TIME_OPTIONS;
+
+    return (
+        <select
+            aria-label={label}
+            aria-invalid={invalid}
+            disabled={disabled}
+            className={className}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+        >
+            <option value="">--:--</option>
+            {options.map((t) => (
+                <option key={t} value={t}>{t}</option>
+            ))}
+        </select>
+    );
+}
+
 // Turns an API error into a readable message
 async function errorText(e: unknown) {
     if (e instanceof Response) {
@@ -422,28 +464,24 @@ export default function SchedulePage() {
                                             flexWrap: "wrap",
                                         }}
                                     >
-                                        <input
-                                            type="time"
-                                            step={900}
-                                            aria-label={LABELS[d] + " start"}
+                                        <TimeSelect
+                                            label={LABELS[d] + " start"}
                                             disabled={!canEdit}
                                             className={inputClass}
-                                            aria-invalid={bad}
+                                            invalid={bad}
                                             value={form[d].start}
-                                            onChange={(e) => setTime(d, "start", e.target.value)}
+                                            onChange={(v) => setTime(d, "start", v)}
                                         />
 
                                         <span>–</span>
 
-                                        <input
-                                            type="time"
-                                            step={900}
-                                            aria-label={LABELS[d] + " end"}
+                                        <TimeSelect
+                                            label={LABELS[d] + " end"}
                                             disabled={!canEdit}
                                             className={inputClass}
-                                            aria-invalid={bad}
+                                            invalid={bad}
                                             value={form[d].end}
-                                            onChange={(e) => setTime(d, "end", e.target.value)}
+                                            onChange={(v) => setTime(d, "end", v)}
                                         />
 
                                         <small style={{ minWidth: 40 }}>
