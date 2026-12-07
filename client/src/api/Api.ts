@@ -51,6 +51,8 @@ export interface AccountBalance {
   hours?: number;
   /** @format date */
   expiresOn?: string | null;
+  /** @format decimal */
+  expiringHours?: number;
 }
 
 export interface HealthResponse {
