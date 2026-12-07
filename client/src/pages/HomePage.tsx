@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { TransferCard } from "../components/TransferCard";
+import { useDialog } from "../components/useDialog";
 import { api } from "../api/client";
 import {
     HolidayAccount,
@@ -124,6 +125,7 @@ export function HomePage() {
     const [planHours, setPlanHours] = useState<number[]>([]);
     const [picked, setPicked] = useState(Math.min(2, plan.length - 1));
     const [mainHoliday, setMainHoliday] = useState<MainHolidayStatus | null>(null);
+    const { confirm, dialog } = useDialog();
 
     // Check that the API is running (only shows something if it is not)
     useEffect(() => {
@@ -180,7 +182,14 @@ export function HomePage() {
 
     // Cancel a pending request (Jes's cancel endpoint)
     async function cancelRequest(request: HolidayRequestSummary) {
-        if (!window.confirm("Cancel this holiday request?")) return;
+        const ok = await confirm({
+            title: "Cancel this request?",
+            message: <>{dayDate(request.startDate)} – {dayDate(request.endDate)} · {(request.hours ?? 0).toFixed(2)} hours</>,
+            confirmLabel: "Cancel request",
+            cancelLabel: "Keep it",
+            danger: true,
+        });
+        if (!ok) return;
 
         try {
             await api.holidayRequest.holidayRequestCancel(request.requestId!);
@@ -246,6 +255,7 @@ export function HomePage() {
 
     return (
         <section className="overview">
+            {dialog}
             {/* Heading + Apply button */}
             <div className="overview-header">
                 <div>
