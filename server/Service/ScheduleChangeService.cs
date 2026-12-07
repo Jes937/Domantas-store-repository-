@@ -72,9 +72,11 @@ public class ScheduleChangeService(UserDataBase db)
                 }
             }
 
+            var publicHolidays = await db.GetTable<HolidaysDB>().ToListAsync();
+
             foreach (var request in booked)
             {
-                var hours = HolidayCalculator.HoursFor(request.StartDate, request.EndDate, schedules, []);
+                var hours = HolidayCalculator.HoursFor(request.StartDate, request.EndDate, schedules, [], publicHolidays);
 
                 await db.GetTable<HolidayRequestDB>()
                     .Where(r => r.RequestId == request.RequestId)
