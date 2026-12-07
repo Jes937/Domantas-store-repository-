@@ -1144,6 +1144,22 @@ export class Api<
         secure: true,
         ...params,
       }),
+
+    /**
+     * No description
+     *
+     * @tags User
+     * @name UserActivate
+     * @request POST:/api/users/{id}/activate
+     * @secure
+     */
+    userActivate: (id: string, params: RequestParams = {}) =>
+      this.request<Blob, any>({
+        path: `/api/users/${id}/activate`,
+        method: "POST",
+        secure: true,
+        ...params,
+      }),
   };
   week = {
     /**

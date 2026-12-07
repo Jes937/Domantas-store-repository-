@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { api } from "../api/client";
 import { HolidayAccount, type PendingRequest } from "../api/Api";
 import { PendingTransfersCard } from "../components/PendingTransfersCard";
+import { useDialog } from "../components/useDialog";
 
 const MAX_REASON = 500;
 
@@ -17,6 +18,7 @@ export function ApprovalsPage() {
     const [rejectingId, setRejectingId] = useState<string | null>(null);
     const [reason, setReason] = useState("");
     const [approvedRequests, setApprovedRequests] = useState<PendingRequest[]>([]);
+    const { prompt, dialog } = useDialog();
 
 
     async function load() {
@@ -28,6 +30,9 @@ export function ApprovalsPage() {
 
         setRequests(pending.data);
         setApprovedRequests(approved.data);
+
+        // Tell the sidebar badge to update
+        window.dispatchEvent(new Event("approvals-changed"));
     }
 
     useEffect(() => {
@@ -92,24 +97,21 @@ export function ApprovalsPage() {
     }
 
     async function cancelApproved(r: PendingRequest) {
-        const message =
-            `Cancel the approved holiday for ${r.userName}?\n\n` +
-            `${r.startDate} – ${r.endDate} (${(r.hours ?? 0).toFixed(2)} hours)\n\n` +
-            `Write the reason (the employer must record why):`;
-
-        const reason = window.prompt(message);
+        const reason = await prompt({
+            title: `Cancel holiday for ${r.userName}?`,
+            message: <>{r.startDate} – {r.endDate} ({(r.hours ?? 0).toFixed(2)} hours)</>,
+            inputLabel: "Reason (the employer must record why)",
+            confirmLabel: "Cancel holiday",
+            cancelLabel: "Keep it",
+            danger: true,
+        });
         if (reason === null) return;
-        
-        if (reason.trim() === "") {
-            setError("Write a reason for cancelling the holiday.");
-            return;
-        }
 
         setBusy(true);
         setError(null);
 
         try {
-            await api.holidayRequest.holidayRequestCancelApproved(r.requestId!, { reason: reason.trim() });
+            await api.holidayRequest.holidayRequestCancelApproved(r.requestId!, { reason });
             await load();
         } catch (err) {
             setError(await errorText(err, "Could not cancel holiday."));
@@ -120,6 +122,7 @@ export function ApprovalsPage() {
 
     return (
         <section>
+            {dialog}
             <div className="page-header">
                 <h1>Approve holiday</h1>
                 <p>Requests waiting for your decision.</p>

@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { api } from "../api/client";
 import { getCurrentUser } from "../auth";
 import { HolidayYearCard}  from "./HolidayYearCard";
 import { TopBar } from "./TopBar";
@@ -9,6 +11,38 @@ export function Layout() {
     const navigate = useNavigate();
     const onLoginPage = location.pathname === "/login";
     const user = getCurrentUser();
+    const isAccountant = user?.role === "Accountant";
+    const isSystemOwner = user?.role === "SystemOwner";
+
+    // Red badge next to "Approve holiday": holiday + transfer requests waiting
+    const [waiting, setWaiting] = useState(0);
+
+    useEffect(() => {
+        if (!isAccountant || onLoginPage) return;
+
+        async function countWaiting() {
+            try {
+                const [holidays, transfers] = await Promise.all([
+                    api.holidayRequest.holidayRequestGetPending(),
+                    api.transfer.transferGetPending(),
+                ]);
+                setWaiting(holidays.data.length + transfers.data.length);
+            } catch {
+                setWaiting(0);
+            }
+        }
+
+        void countWaiting();
+
+        // Update every 30 seconds, and right away when the Approvals page changes something
+        const timer = setInterval(countWaiting, 30_000);
+        window.addEventListener("approvals-changed", countWaiting);
+
+        return () => {
+            clearInterval(timer);
+            window.removeEventListener("approvals-changed", countWaiting);
+        };
+    }, [isAccountant, onLoginPage, location.pathname]);
 
     function handleLogout() {
         localStorage.removeItem("token");
@@ -24,8 +58,6 @@ export function Layout() {
         );
     }
 
-    const isAccountant = user?.role === "Accountant";
-    const isSystemOwner = user?.role === "SystemOwner";
     const initials = (user?.name ?? "")
         .split(" ")
         .map(part => part[0])
@@ -66,7 +98,16 @@ export function Layout() {
                             </span>
                             <NavLink to="/employees" className="sidebar-link">Employees</NavLink>
                             <NavLink to="/activity-log" className="sidebar-link">Activity log</NavLink>
-                            {isAccountant && <NavLink to="/approvals" className="sidebar-link">Approve holiday</NavLink>}
+                            {isAccountant && (
+                                <NavLink to="/approvals" className="sidebar-link">
+                                    Approve holiday
+                                    {waiting > 0 && (
+                                        <span className="nav-badge" aria-label={`${waiting} waiting`}>
+                                            {waiting > 99 ? "99+" : waiting}
+                                        </span>
+                                    )}
+                                </NavLink>
+                            )}
                             {isSystemOwner && <NavLink to="/rules" className="sidebar-link">Global rules</NavLink>}
                             {isSystemOwner && <NavLink to="/holidays" className="sidebar-link">Holidays</NavLink>}
                         </>
