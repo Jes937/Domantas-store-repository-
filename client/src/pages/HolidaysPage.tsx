@@ -1,6 +1,7 @@
 import {api} from "../api/client.ts";
 import {type FormEvent, useEffect, useState} from "react";
 import type {HolidaysDB} from "@/api/Api.ts";
+import { useDialog } from "../components/useDialog";
 
 export function HolidaysPage() {
 
@@ -9,7 +10,8 @@ export function HolidaysPage() {
     const [submitRunning, setSubmitRunning] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [holidays, setHolidays] = useState<HolidaysDB[]>([]);
-
+    const { confirm, dialog } = useDialog();
+    
     useEffect(() => {
         api.holidays
             .holidaysGetHolidays()
@@ -29,6 +31,25 @@ export function HolidaysPage() {
                     new Date(a.holidayDate ?? "").getTime()
             )
         );
+    }
+
+    async function deleteHoliday(holiday: HolidaysDB) {
+        const ok = await confirm({
+            title: "Delete this holiday?",
+            message: <>{holiday.holidayName} · {new Date(holiday.holidayDate ?? "").toLocaleDateString("da-DK")}</>,
+            confirmLabel: "Delete",
+            cancelLabel: "Keep it",
+            danger: true,
+        });
+        if (!ok) return;
+
+        setError(null);
+        try {
+            await api.holidays.holidaysDelete(holiday.holidayID!);
+            setHolidays(current => current.filter(h => h.holidayID !== holiday.holidayID));
+        } catch (error: any) {
+            setError(typeof error.error === "string" ? error.error : "Failed to delete holiday.");
+        }
     }
 
     async function formSubmit(e: FormEvent) {
@@ -53,6 +74,7 @@ export function HolidaysPage() {
     }
 
     return <section>
+        {dialog}
         <div className="page-header">
             <h1>Public holidays</h1>
             <p>Create and manage company holidays.</p>
@@ -89,6 +111,7 @@ export function HolidaysPage() {
                     <tr>
                         <th>Name</th>
                         <th>Date</th>
+                        <th></th>
                     </tr>
                     </thead>
                     <tbody>
@@ -100,6 +123,11 @@ export function HolidaysPage() {
                                     ? new Date(e.holidayDate)
                                         .toLocaleDateString("da-DK")
                                     : ""}
+                            </td>
+                            <td>
+                                <button type="button" className="btn btn-small" onClick={() => deleteHoliday(e)}>
+                                    Delete
+                                </button>
                             </td>
                         </tr>
                     ))}
