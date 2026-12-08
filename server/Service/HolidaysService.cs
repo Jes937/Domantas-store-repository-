@@ -20,7 +20,7 @@ public class HolidaysService
             throw new ArgumentException("no name");
         }
 
-        if (null != _db.GetTable<HolidaysDB>().FirstOrDefault(e => e.HolidayDate == holidayDate))
+        if (await _db.GetTable<HolidaysDB>().AnyAsync(e => e.HolidayDate == holidayDate, ct))
         {
             throw new ArgumentException("holiday already exists");
         }

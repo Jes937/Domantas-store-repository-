@@ -845,12 +845,12 @@ export class Api<
      *
      * @tags Rules
      * @name RulesGet
-     * @request GET:/rules
+     * @request GET:/api/rules
      * @secure
      */
     rulesGet: (params: RequestParams = {}) =>
       this.request<RuleParameterDto[], any>({
-        path: `/rules`,
+        path: `/api/rules`,
         method: "GET",
         secure: true,
         format: "json",
@@ -862,12 +862,12 @@ export class Api<
      *
      * @tags Rules
      * @name RulesCreate
-     * @request POST:/rules
+     * @request POST:/api/rules
      * @secure
      */
     rulesCreate: (data: RuleChangeRequest, params: RequestParams = {}) =>
       this.request<RuleVersionDto, any>({
-        path: `/rules`,
+        path: `/api/rules`,
         method: "POST",
         body: data,
         secure: true,
@@ -881,12 +881,12 @@ export class Api<
      *
      * @tags Rules
      * @name RulesDelete
-     * @request DELETE:/rules/{id}
+     * @request DELETE:/api/rules/{id}
      * @secure
      */
     rulesDelete: (id: string, params: RequestParams = {}) =>
       this.request<Blob, any>({
-        path: `/rules/${id}`,
+        path: `/api/rules/${id}`,
         method: "DELETE",
         secure: true,
         ...params,

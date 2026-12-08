@@ -10,7 +10,7 @@ namespace API.Controllers;
 [Route("api/transfers")]
 [Authorize]
 
-public class TransferController(TransferService transferService) : ControllerBase
+public class TransferController(TransferService transferService, AuditService auditService) : ControllerBase
 {
     // The logged-in user's id, read from the token
     private string CurrentUserId => User.FindFirst(ClaimTypes.NameIdentifier)!.Value;
@@ -21,7 +21,12 @@ public class TransferController(TransferService transferService) : ControllerBas
     {
         try
         {
-            return Ok(await transferService.CreateAsync(CurrentUserId, request));
+            var created = await transferService.CreateAsync(CurrentUserId, request);
+            
+            await auditService.LogAsync(CurrentUserId, "Requested transfer",
+                await auditService.DescribeTransferAsync(created.RequestId));
+
+            return Ok(created);
         }
         catch (ArgumentException ex)
         {
@@ -56,6 +61,10 @@ public class TransferController(TransferService transferService) : ControllerBas
         try
         {
             await transferService.ApproveAsync(id, CurrentUserId);
+            
+            await auditService.LogAsync(CurrentUserId, "Approved transfer",
+                await auditService.DescribeTransferAsync(id));
+
             return NoContent();
         }
         catch (ArgumentException ex)
@@ -76,6 +85,10 @@ public class TransferController(TransferService transferService) : ControllerBas
         try
         {
             await transferService.RejectAsync(id, CurrentUserId, request.Reason);
+            
+            await auditService.LogAsync(CurrentUserId, "Rejected transfer",
+                $"{await auditService.DescribeTransferAsync(id)}. Reason: {request.Reason}");
+            
             return NoContent();
         }
         catch (ArgumentException ex)

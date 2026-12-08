@@ -45,4 +45,15 @@ public class AuditService(UserDataBase db)
             : $"{r.UserName}: {r.StartDate:yyyy-MM-dd} - {r.EndDate:yyyy-MM-dd}, " +
             $"{(r.Account == HolidayAccount.Week6 ? "Week 6" : "Weeks 1-5")}, {r.Hours:0.##} h";
     }
+    
+    public async Task<string> DescribeTransferAsync(string requestId)
+    {
+        var t = await (from x in db.GetTable<TransferRequestDB>()
+                join u in db.GetTable<UserDB>() on x.UserId equals u.UserId
+                where x.RequestId == requestId
+                select new { u.UserName, x.Hours })
+            .FirstOrDefaultAsync();
+
+        return t == null ? requestId : $"{t.UserName}: {t.Hours:0.##} h to the next period";
+    }
 }

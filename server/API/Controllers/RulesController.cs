@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Infrastructure;
 using Infrastructure.DTOS;
 using Microsoft.AspNetCore.Authorization;
@@ -7,16 +8,20 @@ using Service;
 namespace API.Controllers;
 
 [ApiController]
-[Route("rules")]
+[Route("api/rules")]
 [Authorize(Roles = "SystemOwner")]
 public class RulesController : ControllerBase
 {
     private readonly RuleParameterService _service;
+    private readonly AuditService _auditService;
 
-    public RulesController(RuleParameterService service)
+    public RulesController(RuleParameterService service, AuditService auditService)
     {
         _service = service;
+        _auditService = auditService;
     }
+
+    private string CurrentUserId => User.FindFirst(ClaimTypes.NameIdentifier)!.Value;
 
     [HttpGet]
     public async Task<ActionResult<List<RuleParameterDto>>> Get()
@@ -28,11 +33,13 @@ public class RulesController : ControllerBase
     public async Task<ActionResult<RuleVersionDto>> Create(
         [FromBody] RuleChangeRequest request)
     {
-        var userId = User.Identity?.Name ?? "system";
-
         try
         {
-            var result = await _service.CreateAsync(request, userId);
+            var result = await _service.CreateAsync(request, CurrentUserId);
+            
+            await _auditService.LogAsync(CurrentUserId, "Changed rule",
+                $"{request.RuleKey}: {request.Value} from {request.EffectiveFrom:yyyy-MM-dd}");
+            
             return Ok(result);
         }
         catch (ArgumentException ex)
@@ -46,7 +53,13 @@ public class RulesController : ControllerBase
     {
         try
         {
+            var rule = await _service.GetByIdAsync(id);
+            
             await _service.DeleteScheduledAsync(id);
+
+            await _auditService.LogAsync(CurrentUserId, "Deleted planned rule change",
+                rule == null ? id : $"{rule.RuleKey}: {rule.Value} from {rule.EffectiveFrom:yyyy-MM-dd}");
+            
             return NoContent();
         }
         catch (ArgumentException ex)
