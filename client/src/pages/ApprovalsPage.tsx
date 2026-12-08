@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { api } from "../api/client";
 import { HolidayAccount, type PendingRequest } from "../api/Api";
-import { PendingTransfersCard } from "../components/PendingTransfersCard";
+import { PendingTransfersCard } from "../components/card/PendingTransfersCard.tsx";
 import { useDialog } from "../components/useDialog";
 
 const MAX_REASON = 500;
