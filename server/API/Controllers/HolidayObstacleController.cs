@@ -49,6 +49,13 @@ public class HolidayObstacleController(
         return Ok(await holidayObstacleService.GetPendingAsync());
     }
 
+    [HttpGet("all")]
+    [Authorize(Roles = "Accountant")]
+    public async Task<ActionResult<List<HolidayObstacleSummary>>> GetAll()
+    {
+        return Ok(await holidayObstacleService.GetAllAsync());
+    }
+
     [HttpPost("{id}/approve")]
     [Authorize(Roles = "Accountant")]
     public async Task<IActionResult> Approve(string id)

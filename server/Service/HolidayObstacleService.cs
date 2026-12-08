@@ -62,6 +62,15 @@ public class HolidayObstacleService(UserDataBase db)
         return rows.Select(ToSummary).ToList();
     }
 
+    public async Task<List<HolidayObstacleSummary>> GetAllAsync()
+    {
+        var rows = await db.GetTable<HolidayObstacleDB>()
+            .OrderByDescending(x => x.Submitted)
+            .ToListAsync();
+
+        return rows.Select(ToSummary).ToList();
+    }
+
     public async Task<List<PendingHolidayObstacle>> GetPendingAsync()
     {
         return await (
