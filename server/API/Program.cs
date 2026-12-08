@@ -26,6 +26,7 @@ builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<WorkScheduleService>();
 builder.Services.AddScoped<ScheduleChangeService>();
 builder.Services.AddScoped<HolidayRequestService>();
+builder.Services.AddScoped<HolidayObstacleService>();
 builder.Services.AddScoped<HolidaysService>();
 builder.Services.AddScoped<AccrualService>();
 builder.Services.AddScoped<BalanceService>();
