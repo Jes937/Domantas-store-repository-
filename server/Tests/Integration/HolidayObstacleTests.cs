@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using API.Controllers;
 using Infrastructure;
 using Infrastructure.Enums;
+using Service;
 
 namespace Tests.Integration;
 
@@ -35,7 +36,7 @@ public class HolidayObstacleTests : IClassFixture<ApiFactory>
 
         await LoginAs("employee@businessesbjerg.com");
         var holidayResponse = await _client.PostAsJsonAsync("/api/holiday-requests",
-            new CreateHolidayRequest(monday, monday.AddDays(4), HolidayAccount.Week1To5));
+            new CreateHolidayRequest(monday, monday.AddDays(13), HolidayAccount.Week1To5));
         Assert.Equal(HttpStatusCode.OK, holidayResponse.StatusCode);
         var holiday = await holidayResponse.Content.ReadFromJsonAsync<HolidayRequestSummary>();
 
@@ -44,8 +45,10 @@ public class HolidayObstacleTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.NoContent, approveHoliday.StatusCode);
 
         await LoginAs("employee@businessesbjerg.com");
+        var balanceBeforeObstacle = await _client.GetFromJsonAsync<List<AccountBalance>>("/api/balance");
+        var hoursBeforeObstacle = balanceBeforeObstacle!.Single(x => x.Account == HolidayAccount.Week1To5).Hours;
         var claimResponse = await _client.PostAsJsonAsync("/api/holiday-obstacles",
-            new CreateHolidayObstacleRequest(holiday.RequestId, HolidayObstacleEnum.Illness, monday, monday.AddDays(1)));
+            new CreateHolidayObstacleRequest(holiday.RequestId, HolidayObstacleEnum.Illness, monday, monday.AddDays(7)));
         Assert.Equal(HttpStatusCode.OK, claimResponse.StatusCode);
         var claim = await claimResponse.Content.ReadFromJsonAsync<HolidayObstacleSummary>();
         Assert.Equal(RequestStatus.Pending, claim!.Status);
@@ -56,10 +59,14 @@ public class HolidayObstacleTests : IClassFixture<ApiFactory>
 
         var approveClaim = await _client.PostAsync($"/api/holiday-obstacles/{claim.HolidayObstacleId}/approve", null);
         Assert.Equal(HttpStatusCode.NoContent, approveClaim.StatusCode);
+        var approveClaimAgain = await _client.PostAsync($"/api/holiday-obstacles/{claim.HolidayObstacleId}/approve", null);
+        Assert.Equal(HttpStatusCode.BadRequest, approveClaimAgain.StatusCode);
 
         await LoginAs("employee@businessesbjerg.com");
         var mine = await _client.GetFromJsonAsync<List<HolidayObstacleSummary>>("/api/holiday-obstacles/mine");
         Assert.Contains(mine!, x => x.HolidayObstacleId == claim.HolidayObstacleId && x.Status == RequestStatus.Approved);
+        var balanceAfterObstacle = await _client.GetFromJsonAsync<List<AccountBalance>>("/api/balance");
+        Assert.Equal(7.5m, balanceAfterObstacle!.Single(x => x.Account == HolidayAccount.Week1To5).Hours - hoursBeforeObstacle);
     }
 
     [Fact]

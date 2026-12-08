@@ -55,8 +55,9 @@ public class HolidayObstacleController(
     {
         try
         {
-            await holidayObstacleService.ApproveAsync(id, CurrentUserId);
-            await auditService.LogAsync(CurrentUserId, "Approved holiday obstacle", $"Claim {id}");
+            var replacementHours = await holidayObstacleService.ApproveAsync(id, CurrentUserId);
+            await auditService.LogAsync(CurrentUserId, "Approved holiday obstacle",
+                $"Claim {id}. Replacement hours: {replacementHours:0.##}");
             return NoContent();
         }
         catch (ArgumentException ex)

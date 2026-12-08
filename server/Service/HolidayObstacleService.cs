@@ -2,6 +2,7 @@ using Infrastructure;
 using Infrastructure.Enums;
 using LinqToDB;
 using LinqToDB.Async;
+using Service.Holiday;
 
 namespace Service;
 
@@ -82,17 +83,27 @@ public class HolidayObstacleService(UserDataBase db)
             .ToListAsync();
     }
 
-    public async Task ApproveAsync(string obstacleId, string accountantId)
+    public async Task<decimal> ApproveAsync(string obstacleId, string accountantId)
     {
         var obstacle = await db.GetTable<HolidayObstacleDB>()
             .FirstOrDefaultAsync(x => x.HolidayObstacleId == obstacleId && x.Status == RequestStatus.Pending)
             ?? throw new ArgumentException("Obstacle claim not found or already decided.");
 
-        var holidayIsApproved = await db.GetTable<HolidayRequestDB>()
-            .AnyAsync(x => x.RequestId == obstacle.HolidayRequestId && x.Status == RequestStatus.Approved);
+        var holiday = await db.GetTable<HolidayRequestDB>()
+            .FirstOrDefaultAsync(x => x.RequestId == obstacle.HolidayRequestId && x.Status == RequestStatus.Approved);
 
-        if (!holidayIsApproved)
+        if (holiday == null)
             throw new InvalidOperationException("The linked holiday is no longer approved.");
+
+        var schedules = await db.GetTable<DatesDB>()
+            .Where(x => x.UserId == obstacle.UserId)
+            .ToListAsync();
+        var holidays = await db.GetTable<HolidaysDB>()
+            .Where(x => x.HolidayDate.Between(obstacle.StartDate, obstacle.EndDate))
+            .ToListAsync();
+        var replacementHours = HolidayObstacleHours.ReplacementHours(obstacle, holiday, schedules, holidays);
+
+        await using var transaction = await db.BeginTransactionAsync();
 
         var updated = await db.GetTable<HolidayObstacleDB>()
             .Where(x => x.HolidayObstacleId == obstacleId && x.Status == RequestStatus.Pending)
@@ -103,6 +114,24 @@ public class HolidayObstacleService(UserDataBase db)
 
         if (updated == 0)
             throw new ArgumentException("Obstacle claim not found or already decided.");
+
+        if (replacementHours > 0)
+        {
+            await db.InsertAsync(new LedgerEntriesDB
+            {
+                EntryId = Guid.NewGuid().ToString(),
+                UserId = obstacle.UserId,
+                Account = holiday.Account,
+                EntryType = LedgerEntryType.Adjustment,
+                Hours = replacementHours,
+                EntryDate = DateOnly.FromDateTime(DateTime.Today),
+                RequestId = obstacle.HolidayObstacleId,
+                Note = $"Holiday obstacle replacement for holiday request {holiday.RequestId}"
+            });
+        }
+
+        await transaction.CommitAsync();
+        return replacementHours;
     }
 
     public async Task RejectAsync(string obstacleId, string accountantId, string reason)
