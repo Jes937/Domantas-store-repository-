@@ -26,6 +26,8 @@ public class RuleParameterService(UserDataBase db)
 
         var rows = await db.GetTable<RuleParameterDB>()
             .ToListAsync();
+        
+        var names = await db.GetTable<UserDB>().ToDictionaryAsync(u => u.UserId, u => u.UserName);
 
         return RuleCatalog.All.Select(def =>
         {
@@ -47,7 +49,7 @@ public class RuleParameterService(UserDataBase db)
                     r.Value,
                     r.EffectiveFrom,
                     r.CreatedAt,
-                    r.CreatedBy,
+                    names.GetValueOrDefault(r.CreatedBy, r.CreatedBy),
                     r.Note,
                     r.EffectiveFrom > today
                         ? "Scheduled"
@@ -152,6 +154,9 @@ public class RuleParameterService(UserDataBase db)
             "Scheduled"
         );
     }
+    
+    public async Task<RuleParameterDB?> GetByIdAsync(string id) =>
+        await db.GetTable<RuleParameterDB>().FirstOrDefaultAsync(r => r.ParameterId == id);
 
     public async Task DeleteScheduledAsync(string id)
     {
