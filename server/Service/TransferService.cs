@@ -2,6 +2,7 @@ using Infrastructure;
 using Infrastructure.Enums;
 using LinqToDB;
 using LinqToDB.Async;
+using Service.Holiday;
 
 namespace Service;
 
@@ -101,15 +102,25 @@ public class TransferService(UserDataBase db, BalanceService balanceService)
         
         var today = DateOnly.FromDateTime(DateTime.Today);
         
-        //2. Find the holiday that expires first (the one we save)
-        var oldExpiry = await db.GetTable<LedgerEntriesDB>()
-            .Where(e => e.UserId == transfer.UserId
-                        && e.Account == HolidayAccount.Week1To5
-                        && e.Hours > 0
-                        && e.ExpiresOn >= today)
-            .MinAsync(e => e.ExpiresOn) 
-            ?? throw new InvalidOperationException("There is no holiday left to transfer");
+        //2. Find the oldest hours that are NOT used yet (the ones we save).
+        //   Same "oldest first" as the balance, so used-up hours are skipped
+        var entries = await db.GetTable<LedgerEntriesDB>()
+            .Where(e => e.UserId == transfer.UserId && e.Account == HolidayAccount.Week1To5)
+            .ToListAsync();
+        var pending = await db.GetTable<HolidayRequestDB>()
+            .Where(r => r.UserId == transfer.UserId && r.Account == HolidayAccount.Week1To5 && r.Status == RequestStatus.Pending)
+            .SumAsync(r => r.Hours);
+        var used = -entries.Where(e => !HolidayBalance.IsEarned(e)).Sum(e => e.Hours) + pending;
 
+        var oldest = HolidayConversion.Remaining(entries.Where(HolidayBalance.IsEarned), used)
+            .FirstOrDefault(p => p.Entry.ExpiresOn >= today);
+
+        if (oldest.Entry?.ExpiresOn is not DateOnly oldExpiry)
+            throw new InvalidOperationException("There is no holiday left to transfer");
+
+        if (transfer.Hours > oldest.Left)
+            throw new ArgumentException($"Only {oldest.Left:0.00} hours are left in the period that expires {oldExpiry:dd-MM-yyyy}.");
+        
         var newExpiry = oldExpiry.AddYears(1);
         
         //3. Everything below happens together, or not at all
@@ -172,6 +183,8 @@ public class TransferService(UserDataBase db, BalanceService balanceService)
             .Set(x => x.Decided, DateTime.UtcNow)
             .Set(x => x.DecisionNote, reason.Trim())
             .UpdateAsync();
+        if (updated == 0)
+                    throw new ArgumentException("Request not found or already decided.");
     }
     
     private static TransferRequestSummary ToSummary(TransferRequestDB t) =>

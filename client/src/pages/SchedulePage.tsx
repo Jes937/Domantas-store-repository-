@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getCurrentUser } from "../auth";
 import { Link, useParams } from "react-router";
 import { api } from "../api/client";
-import "./SchedulePage.css";
+import "../css/SchedulePage.css";
 
 const DAYS = [
     "monday", "tuesday", "wednesday", "thursday",

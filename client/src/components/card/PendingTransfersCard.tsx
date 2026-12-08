@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { api } from "../api/client";
-import type { PendingTransfer } from "../api/Api";
-import { useDialog } from "./useDialog";
+import { api } from "../../api/client.ts";
+import type { PendingTransfer } from "../../api/Api.ts";
+import { useDialog } from "../useDialog.tsx";
 
 // Reads the error message the API sends back
 async function errorText(err: unknown, fallback: string) {

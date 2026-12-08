@@ -20,7 +20,7 @@ public class HolidaysService
             throw new ArgumentException("no name");
         }
 
-        if (null != _db.GetTable<HolidaysDB>().FirstOrDefault(e => e.HolidayDate == holidayDate))
+        if (await _db.GetTable<HolidaysDB>().AnyAsync(e => e.HolidayDate == holidayDate, ct))
         {
             throw new ArgumentException("holiday already exists");
         }
@@ -47,5 +47,14 @@ public class HolidaysService
         var holidays = await _db.GetTable<HolidaysDB>().Where(e => e.HolidayDate.Between(startDate, endDate))
             .ToListAsync(ct);
         return holidays;
+    }
+    
+    public async Task<HolidaysDB> DeleteHoliday(string id, CancellationToken ct = default)
+    {
+        var holiday = await _db.GetTable<HolidaysDB>().FirstOrDefaultAsync(e => e.HolidayID == id, ct)
+                      ?? throw new ArgumentException("Holiday not found");
+
+        await _db.GetTable<HolidaysDB>().Where(e => e.HolidayID == id).DeleteAsync(ct);
+        return holiday;
     }
 }

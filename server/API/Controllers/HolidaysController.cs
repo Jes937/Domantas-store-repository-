@@ -1,6 +1,6 @@
-﻿using Infrastructure;
+﻿using System.Security.Claims;
+using Infrastructure;
 using Infrastructure.DTOS;
-using Infrastructure.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Service;
@@ -10,18 +10,9 @@ namespace API.Controllers;
 [ApiController]
 [Route("api/holidays")]
 [Authorize]
-public class HolidaysController(HolidaysService holidaysService) : ControllerBase
+public class HolidaysController(HolidaysService holidaysService, AuditService auditService) : ControllerBase
 {
-    private Roles CurrentRole =>
-        Enum.TryParse<Roles>(
-            User.FindFirst("role")?.Value,
-            true,
-            out var role)
-            ? role
-            : Roles.Employee;
-    
-    private bool CanManage(Roles targetRole) =>
-        CurrentRole == Roles.SystemOwner;
+   private string CurrentUserId => User.FindFirst(ClaimTypes.NameIdentifier)!.Value;
 
     [HttpPost]
     [Authorize(Roles = "SystemOwner")]
@@ -32,9 +23,32 @@ public class HolidaysController(HolidaysService holidaysService) : ControllerBas
             var holidays = await holidaysService.CreateHolidays(
                 request.Name,
                 request.date);
+            
+            await auditService.LogAsync(CurrentUserId, "Created holiday",
+            $"{holidays.HolidayDate:yyyy-MM-dd} {holidays.HolidayName}");
+            
             return Ok(holidays);
         }
-        catch (Exception e)
+        catch (ArgumentException e)
+        {
+            return BadRequest(e.Message);
+        }
+    }
+    
+    [HttpDelete("{id}")]
+    [Authorize(Roles = "SystemOwner")]
+    public async Task<IActionResult> Delete(string id)
+    {
+        try
+        {
+            var holiday = await holidaysService.DeleteHoliday(id);
+
+            await auditService.LogAsync(CurrentUserId, "Deleted holiday",
+                $"{holiday.HolidayDate:yyyy-MM-dd} {holiday.HolidayName}");
+
+            return NoContent();
+        }
+        catch (ArgumentException e)
         {
             return BadRequest(e.Message);
         }
