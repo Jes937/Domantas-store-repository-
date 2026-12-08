@@ -817,6 +817,22 @@ export class Api<
      * No description
      *
      * @tags Holidays
+     * @name HolidaysDelete
+     * @request DELETE:/api/holidays/{id}
+     * @secure
+     */
+    holidaysDelete: (id: string, params: RequestParams = {}) =>
+      this.request<Blob, any>({
+        path: `/api/holidays/${id}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Holidays
      * @name HolidaysGetHolidaysInRange
      * @request GET:/api/holidays/Range
      * @secure

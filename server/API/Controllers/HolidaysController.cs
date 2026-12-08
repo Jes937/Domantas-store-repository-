@@ -34,6 +34,25 @@ public class HolidaysController(HolidaysService holidaysService, AuditService au
             return BadRequest(e.Message);
         }
     }
+    
+    [HttpDelete("{id}")]
+    [Authorize(Roles = "SystemOwner")]
+    public async Task<IActionResult> Delete(string id)
+    {
+        try
+        {
+            var holiday = await holidaysService.DeleteHoliday(id);
+
+            await auditService.LogAsync(CurrentUserId, "Deleted holiday",
+                $"{holiday.HolidayDate:yyyy-MM-dd} {holiday.HolidayName}");
+
+            return NoContent();
+        }
+        catch (ArgumentException e)
+        {
+            return BadRequest(e.Message);
+        }
+    }
 
     [HttpGet]
     [Authorize(Roles = "SystemOwner")]
