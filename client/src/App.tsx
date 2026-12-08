@@ -11,9 +11,8 @@ import { MyRequestsPage } from "./pages/MyRequestsPage";
 
 
 import SchedulePage from "./pages/SchedulePage";
-import "./index.css";
+import "./css/index.css";
 import {RequireLogin} from "@/RequireLogin.tsx";
-import { ComingSoonPage } from "./pages/ComingSoonPage";
 import { PolicyPage } from "./pages/PolicyPage";
 import {HolidaysPage} from "@/pages/HolidaysPage.tsx";
 import { TeamCalendarPage } from "./pages/TeamCalendarPage.tsx";

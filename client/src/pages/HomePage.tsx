@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { TransferCard } from "../components/TransferCard";
+import { TransferCard } from "../components/card/TransferCard.tsx";
 import { useDialog } from "../components/useDialog";
 import { api } from "../api/client";
 import {

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api } from "../api/client";
-import { RequestStatus, type TransferRequestSummary } from "../api/Api";
+import { api } from "../../api/client.ts";
+import { RequestStatus, type TransferRequestSummary } from "../../api/Api.ts";
 
 // Reads the error message the API sends back (e.g. "You can transfer at most one week")
 async function errorText(err: unknown, fallback: string) {

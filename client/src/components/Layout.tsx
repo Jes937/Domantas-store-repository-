@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { api } from "../api/client";
 import { getCurrentUser } from "../auth";
-import { HolidayYearCard}  from "./HolidayYearCard";
+import { HolidayYearCard}  from "./card/HolidayYearCard.tsx";
 import { TopBar } from "./TopBar";
 
 // Shared layout: dark sidebar on the left, the current page on the right

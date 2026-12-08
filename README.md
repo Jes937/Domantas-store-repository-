@@ -111,7 +111,7 @@ Each test user also gets a full time work schedule (Mon-Thu 08:00-15:30, Fri 08:
 ## UI guide (frontend)
 
 All pages follow the design in `docs/Holiday Planner modern app concept.pdf`.
-Use the shared classes in `client/src/index.css` instead of writing your own colours or buttons.
+Use the shared classes in `client/src/css/index.css` instead of writing your own colours or buttons.
 
 ### Colours
 Use the CSS variables, never hard-coded colours:
