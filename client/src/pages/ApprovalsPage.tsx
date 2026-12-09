@@ -185,6 +185,43 @@ export function ApprovalsPage() {
         }
     }
 
+    async function approveCancel(r: PendingRequest) {
+        setBusy(true);
+        setError(null);
+
+        try {
+            await api.holidayRequest.holidayRequestCancelApproved(r.requestId!, { reason: "Cancelled at the employee's request" });
+            await load();
+        } catch (err) {
+            setError(await errorText(err, "Could not cancel holiday."));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function rejectCancel(r: PendingRequest) {
+        const reason = await prompt({
+            title: `Keep the holiday for ${r.userName}?`,
+            message: <>{r.startDate} – {r.endDate} ({(r.hours ?? 0).toFixed(2)} hours)</>,
+            inputLabel: "Reason",
+            confirmLabel: "Keep holiday",
+            cancelLabel: "Back",
+        });
+        if (reason === null) return;
+
+        setBusy(true);
+        setError(null);
+
+        try {
+            await api.holidayRequest.holidayRequestRejectCancel(r.requestId!, { reason });
+            await load();
+        } catch (err) {
+            setError(await errorText(err, "Could not keep the holiday."));
+        } finally {
+            setBusy(false);
+        }
+    }
+
     return (
         <section>
             {dialog}
@@ -381,6 +418,17 @@ export function ApprovalsPage() {
                                         })}
                                     </td>
                                     <td>
+                                        {r.cancelRequested ? (
+                                            <>
+                                                <span className="badge badge-pending">Asks to cancel</span>{" "}
+                                                <button className="btn btn-primary" disabled={busy} onClick={() => approveCancel(r)}>
+                                                    Approve cancel
+                                                </button>{" "}
+                                                <button className="btn" disabled={busy} onClick={() => rejectCancel(r)}>
+                                                    Keep holiday
+                                                </button>
+                                            </>
+                                        ) : (
                                         <button
                                             className="btn"
                                             disabled={busy}
@@ -388,6 +436,7 @@ export function ApprovalsPage() {
                                         >
                                             Cancel holiday
                                         </button>
+                                        )}   
                                     </td>
                                 </tr>
                             );

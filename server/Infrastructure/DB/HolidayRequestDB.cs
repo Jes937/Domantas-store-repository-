@@ -41,4 +41,7 @@ public sealed class HolidayRequestDB
     
     [Column ("DecisionNote"), Nullable]
     public string? DecisionNote { get; set; }
+    
+    [Column ("CancelRequested"), NotNull]
+    public bool CancelRequested { get; set; }
 }

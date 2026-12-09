@@ -102,7 +102,7 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
                 join u in db.GetTable<UserDB>() on r.UserId equals u.UserId
                 where r.Status == RequestStatus.Pending
                 orderby r.StartDate
-                select new PendingRequest(r.RequestId, u.UserName, r.StartDate, r.EndDate, r.Account, r.Hours))
+                select new PendingRequest(r.RequestId, u.UserName, r.StartDate, r.EndDate, r.Account, r.Hours, r.CancelRequested))
             .ToListAsync();
     }
 
@@ -181,7 +181,7 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
                 x.Account,
                 x.Hours,
                 x.Status,
-                x.Status == RequestStatus.Rejected ? x.DecisionNote : null))
+                x.Status == RequestStatus.Rejected ? x.DecisionNote : null, x.CancelRequested))
             .ToList();
     }
 
@@ -266,6 +266,44 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
 
         await transaction.CommitAsync();
     }
+    
+    public async Task RequestCancelAsync(string requestId, string userId)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        var request = await db.GetTable<HolidayRequestDB>()
+                          .FirstOrDefaultAsync(x => x.RequestId == requestId && x.UserId == userId)
+                      ?? throw new ArgumentException("Request not found");
+
+        if (request.Status != RequestStatus.Approved)
+            throw new InvalidOperationException("You can only ask to cancel approved holiday.");
+
+        if (request.StartDate <= today)
+            throw new InvalidOperationException("This holiday has already started and can't be cancelled.");
+
+        if (request.CancelRequested)
+            throw new InvalidOperationException("You have already asked to cancel this holiday.");
+
+        if (await db.GetTable<HolidayObstacleDB>().AnyAsync(x => x.HolidayRequestId == requestId
+                                                                 && (x.Status == RequestStatus.Pending || x.Status == RequestStatus.Approved)))
+            throw new InvalidOperationException("This holiday has a holiday obstacle and can't be cancelled.");
+
+        await db.GetTable<HolidayRequestDB>()
+            .Where(x => x.RequestId == requestId)
+            .Set(x => x.CancelRequested, true)
+            .UpdateAsync();
+    }
+    
+    public async Task RejectCancelAsync(string requestId)
+    {
+        var updated = await db.GetTable<HolidayRequestDB>()
+            .Where(x => x.RequestId == requestId && x.Status == RequestStatus.Approved && x.CancelRequested)
+            .Set(x => x.CancelRequested, false)
+            .UpdateAsync();
+
+        if (updated == 0)
+            throw new ArgumentException("No cancel request found for this holiday.");
+    }
 
     public async Task<List<PendingRequest>> GetApprovedAsync()
     {
@@ -281,7 +319,8 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
                     r.StartDate,
                     r.EndDate,
                     r.Account,
-                    r.Hours))
+                    r.Hours,
+                    r.CancelRequested))
             .ToListAsync();
     }
 

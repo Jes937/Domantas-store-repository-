@@ -121,6 +121,7 @@ export interface HolidayRequestSummary {
   hours?: number;
   status?: RequestStatus;
   reason?: string | null;
+  cancelRequested?: boolean;
 }
 
 export interface CreateHolidayRequest {
@@ -141,6 +142,7 @@ export interface PendingRequest {
   account?: HolidayAccount;
   /** @format decimal */
   hours?: number;
+  cancelRequested?: boolean;
 }
 
 export interface MainHolidayStatus {
@@ -900,6 +902,44 @@ export class Api<
     ) =>
       this.request<Blob, any>({
         path: `/api/holiday-requests/${id}/cancel-approved`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestRequestCancel
+     * @request POST:/api/holiday-requests/{id}/request-cancel
+     * @secure
+     */
+    holidayRequestRequestCancel: (id: string, params: RequestParams = {}) =>
+      this.request<Blob, any>({
+        path: `/api/holiday-requests/${id}/request-cancel`,
+        method: "POST",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayRequest
+     * @name HolidayRequestRejectCancel
+     * @request POST:/api/holiday-requests/{id}/reject-cancel
+     * @secure
+     */
+    holidayRequestRejectCancel: (
+      id: string,
+      data: RejectHolidayRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, any>({
+        path: `/api/holiday-requests/${id}/reject-cancel`,
         method: "POST",
         body: data,
         secure: true,
