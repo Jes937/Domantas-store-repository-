@@ -90,4 +90,17 @@ public class HolidayObstacleHoursTests
 
         Assert.Equal(7.5m, hours);
     }
+
+    [Fact]
+    public void IllnessEarlierInSameHolidayYear_CountsTowardFiveDays()
+    {
+        var hours = HolidayObstacleHours.ReplacementHours(
+            Obstacle(HolidayObstacleEnum.Illness, Monday, Friday),
+            Request(),
+            [FullTime],
+            [],
+            sickDaysUsed: 3);
+
+        Assert.Equal(22m, hours);
+    }
 }
