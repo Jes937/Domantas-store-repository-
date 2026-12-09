@@ -22,8 +22,7 @@ public class HolidayObstacleController(
         {
             var created = await holidayObstacleService.CreateAsync(CurrentUserId, request);
             await auditService.LogAsync(CurrentUserId, "Applied for holiday obstacle",
-                $"Claim {created.HolidayObstacleId} for holiday request {created.HolidayRequestId}: " +
-                $"{created.Type}, {created.StartDate:yyyy-MM-dd} - {created.EndDate:yyyy-MM-dd}");
+                await auditService.DescribeObstacleAsync(created.HolidayObstacleId));
             return Ok(created);
         }
         catch (ArgumentException ex)
@@ -64,7 +63,7 @@ public class HolidayObstacleController(
         {
             var replacementHours = await holidayObstacleService.ApproveAsync(id, CurrentUserId);
             await auditService.LogAsync(CurrentUserId, "Approved holiday obstacle",
-                $"Claim {id}. Replacement hours: {replacementHours:0.##}");
+                $"{await auditService.DescribeObstacleAsync(id)}. Replacement hours: {replacementHours:0.##}");
             return NoContent();
         }
         catch (ArgumentException ex)
@@ -85,7 +84,7 @@ public class HolidayObstacleController(
         {
             await holidayObstacleService.RejectAsync(id, CurrentUserId, request.Reason);
             await auditService.LogAsync(CurrentUserId, "Rejected holiday obstacle",
-                $"Claim {id}. Reason: {request.Reason.Trim()}");
+                $"{await auditService.DescribeObstacleAsync(id)}. Reason: {request.Reason.Trim()}");
             return NoContent();
         }
         catch (ArgumentException ex)

@@ -9,7 +9,8 @@ public static class HolidayObstacleHours
         HolidayObstacleDB obstacle,
         HolidayRequestDB holiday,
         IEnumerable<DatesDB> schedules,
-        List<HolidaysDB> holidays)
+        List<HolidaysDB> holidays,
+        int sickDaysUsed = 0)
     {
         if (obstacle.StartDate < holiday.StartDate && obstacle.EndDate >= holiday.StartDate)
             return holiday.Hours;
@@ -21,7 +22,7 @@ public static class HolidayObstacleHours
             return 0;
 
         var replacementHours = 0m;
-        var sickWorkdays = 0;
+        var sickWorkdays = sickDaysUsed;
 
         for (var day = obstacle.StartDate; day <= end; day = day.AddDays(1))
         {
@@ -43,5 +44,26 @@ public static class HolidayObstacleHours
         }
 
         return Math.Round(replacementHours, 2);
+    }
+    
+    public static int SickDays(
+        HolidayObstacleDB obstacle,
+        HolidayRequestDB holiday,
+        IEnumerable<DatesDB> schedules,
+        List<HolidaysDB> holidays)
+    {
+        if (obstacle.Type != HolidayObstacleEnum.Illness
+            || holiday.Account != HolidayAccount.Week1To5
+            || obstacle.StartDate < holiday.StartDate)
+            return 0;
+
+        var end = obstacle.EndDate < holiday.EndDate ? obstacle.EndDate : holiday.EndDate;
+        var days = 0;
+
+        for (var day = obstacle.StartDate; day <= end; day = day.AddDays(1))
+            if (HolidayCalculator.HoursFor(day, day, schedules, [], holidays) > 0)
+                days++;
+
+        return days;
     }
 }

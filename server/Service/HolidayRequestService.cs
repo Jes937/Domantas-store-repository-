@@ -228,6 +228,10 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
         if (request.Status != RequestStatus.Approved)
             throw new ArgumentException(
                 "Only approved requests can be cancelled.");
+        
+        if (await db.GetTable<HolidayObstacleDB>().AnyAsync(x => x.HolidayRequestId == requestId
+                                                                 && (x.Status == RequestStatus.Pending || x.Status == RequestStatus.Approved)))
+            throw new ArgumentException("This holiday has a holiday obstacle and can't be cancelled.");
 
         var today = DateOnly.FromDateTime(DateTime.Today);
 

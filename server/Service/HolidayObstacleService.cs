@@ -110,7 +110,20 @@ public class HolidayObstacleService(UserDataBase db)
         var holidays = await db.GetTable<HolidaysDB>()
             .Where(x => x.HolidayDate.Between(obstacle.StartDate, obstacle.EndDate))
             .ToListAsync();
-        var replacementHours = HolidayObstacleHours.ReplacementHours(obstacle, holiday, schedules, holidays);
+        
+        var yearEnd = HolidayYear.EndOf(obstacle.StartDate);
+        var earlier = await (from o in db.GetTable<HolidayObstacleDB>()
+                join h in db.GetTable<HolidayRequestDB>() on o.HolidayRequestId equals h.RequestId
+                where o.UserId == obstacle.UserId && o.Status == RequestStatus.Approved
+                select new { Obstacle = o, Holiday = h })
+            .ToListAsync();
+        var allHolidays = await db.GetTable<HolidaysDB>().ToListAsync();
+
+        var sickDaysUsed = earlier
+            .Where(x => HolidayYear.EndOf(x.Obstacle.StartDate) == yearEnd)
+            .Sum(x => HolidayObstacleHours.SickDays(x.Obstacle, x.Holiday, schedules, allHolidays));
+
+        var replacementHours = HolidayObstacleHours.ReplacementHours(obstacle, holiday, schedules, holidays, sickDaysUsed);
 
         await using var transaction = await db.BeginTransactionAsync();
 

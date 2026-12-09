@@ -56,4 +56,15 @@ public class AuditService(UserDataBase db)
 
         return t == null ? requestId : $"{t.UserName}: {t.Hours:0.##} h to the next period";
     }
+    
+    public async Task<string> DescribeObstacleAsync(string obstacleId)
+    {
+        var o = await (from x in db.GetTable<HolidayObstacleDB>()
+                join u in db.GetTable<UserDB>() on x.UserId equals u.UserId
+                where x.HolidayObstacleId == obstacleId
+                select new { u.UserName, x.Type, x.StartDate, x.EndDate })
+            .FirstOrDefaultAsync();
+
+        return o == null ? obstacleId : $"{o.UserName}: {o.Type} {o.StartDate:yyyy-MM-dd} - {o.EndDate:yyyy-MM-dd}";
+    }
 }
