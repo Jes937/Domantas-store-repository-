@@ -132,7 +132,14 @@ Use the CSS variables, never hard-coded colours:
 1. Create `client/src/pages/MyPage.tsx` and start it with a `page-header`.
 2. Add a route in `client/src/App.tsx`, inside `RequireLogin` if a login is needed.
 3. Add a `NavLink` with `className="sidebar-link"` in `client/src/components/Layout.tsx`, under the right role section.
-4. If the page is planned but not built yet, use `ComingSoonPage` in `App.tsx` and swap it for the real page later.
 
 ### Planned pages (placeholders)
 `/my-requests`, `/team-calendar` and `/rules` currently show `ComingSoonPage`. Replace them in `App.tsx` when the feature is built.
+
+### Disclosure for use of AI
+
+AI have been used to make this program work. It have been used to generate some methods in all files, but all the code have been checked by us before we have put it in the project. 
+When there was some code we didn't understnad we got it to make it more simple, and make it explain the code.
+That way it helped us getting a better understanding of the code that is in our program.
+
+The way we have used AI in our brainstorming is that, we first went through the project requirements and made the backlog ourselves. Then we feed it to the AI and see if there was any points we had missed or misunderstood a point. 
