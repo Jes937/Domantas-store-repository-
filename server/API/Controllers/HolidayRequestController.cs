@@ -144,7 +144,49 @@ public class HolidayRequestController(
             return BadRequest(ex.Message);
         }
     }
+    
+    [HttpPost("{id}/request-cancel")]
+    public async Task<IActionResult> RequestCancel(string id)
+    {
+        try
+        {
+            await holidayRequestService.RequestCancelAsync(id, CurrentUserId);
 
+            await auditService.LogAsync(CurrentUserId, "Asked to cancel holiday",
+                await auditService.DescribeRequestAsync(id));
+
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+    
+    [HttpPost("{id}/reject-cancel")]
+    [Authorize(Roles = "Accountant")]
+    public async Task<IActionResult> RejectCancel(string id, RejectHolidayRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            return BadRequest("Write a reason for keeping the holiday");
+        try
+        {
+            await holidayRequestService.RejectCancelAsync(id);
+
+            await auditService.LogAsync(CurrentUserId, "Rejected cancel request",
+                $"{await auditService.DescribeRequestAsync(id)}. Reason: {request.Reason.Trim()}");
+
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
 
     [HttpGet("calendar")]
     public async Task<ActionResult<List<TeamCalendarEmployee>>> GetCalendar(

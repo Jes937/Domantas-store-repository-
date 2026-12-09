@@ -150,6 +150,34 @@ export function MyRequestsPage() {
         await loadRequests();
     }
 
+    async function askToCancel(request: HolidayRequestSummary) {
+        const period = `${niceDate(request.startDate)} – ${niceDate(request.endDate)}`;
+
+        const ok = await confirm({
+            title: "Ask to cancel this holiday?",
+            message: <>{period} · {(request.hours ?? 0).toFixed(2)} hours. The accountant decides.</>,
+            confirmLabel: "Ask to cancel",
+            cancelLabel: "Keep it",
+            danger: true,
+        });
+        if (!ok) return;
+
+        setCancellingId(request.requestId ?? null);
+        setActionError(null);
+        setNotice(null);
+
+        try {
+            await api.holidayRequest.holidayRequestRequestCancel(request.requestId!);
+            setNotice(`You have asked to cancel ${period}. The accountant will decide.`);
+        } catch (err) {
+            setActionError(await errorText(err, "Could not ask to cancel."));
+        } finally {
+            setCancellingId(null);
+        }
+
+        await loadRequests();
+    }
+
     function hasStarted(startDate?: string) {
         return !!startDate && startDate <= new Date().toLocaleDateString("sv-SE");
     }
@@ -212,7 +240,10 @@ export function MyRequestsPage() {
                                     </td>
                                     <td>{request.account === HolidayAccount.Week6 ? "6th week" : "Weeks 1–5"}</td>
                                     <td className="mono">{(request.hours ?? 0).toFixed(2)}</td>
-                                    <td>{badge && <span className={badge.className}>{badge.label}</span>}</td>
+                                    <td>
+                                        {badge && <span className={badge.className}>{badge.label}</span>}
+                                        {request.cancelRequested && <> <span className="badge badge-pending">Cancel requested</span></>}
+                                    </td>
                                     <td>
                                         {holidayObstacles.length > 0 ? (
                                             holidayObstacles.map(obstacle => {
@@ -243,6 +274,19 @@ export function MyRequestsPage() {
                                                 {holidayRequestId === request.requestId ? "Close" : "Report obstacle"}
                                             </button>
                                         )}
+                                        {request.status === RequestStatus.Approved
+                                            && !hasStarted(request.startDate)
+                                            && !request.cancelRequested
+                                            && !holidayObstacles.some(o => o.status === RequestStatus.Pending || o.status === RequestStatus.Approved) && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-small"
+                                                    disabled={cancellingId !== null}
+                                                    onClick={() => askToCancel(request)}
+                                                >
+                                                    {cancellingId === request.requestId ? "Sending…" : "Ask to cancel"}
+                                                </button>
+                                            )}
                                         {isPending && !hasStarted(request.startDate) && (
                                             <button
                                                 type="button"

@@ -15,7 +15,8 @@ public record HolidayRequestSummary(
     HolidayAccount Account,
     decimal Hours,
     RequestStatus Status,
-    string? Reason = null);
+    string? Reason = null,
+    bool CancelRequested = false);
 
 public record PendingRequest(
     string RequestId,
@@ -23,7 +24,8 @@ public record PendingRequest(
     DateOnly StartDate,
     DateOnly EndDate,
     HolidayAccount Account,
-    decimal Hours);
+    decimal Hours,
+    bool CancelRequested);
 
 public record TeamHolidayCalendarItem(
     string UserName,
