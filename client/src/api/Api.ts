@@ -23,6 +23,11 @@ export enum RequestStatus {
   Cancelled = 3,
 }
 
+export enum HolidayObstacleEnum {
+  Illness = 0,
+  Other = 1,
+}
+
 export enum HolidayAccount {
   Week1To5 = 0,
   Week6 = 1,
@@ -61,6 +66,50 @@ export interface HealthResponse {
   serverTime?: string;
 }
 
+export interface HolidayObstacleSummary {
+  holidayObstacleId?: string;
+  holidayRequestId?: string;
+  type?: HolidayObstacleEnum;
+  /** @format date */
+  startDate?: string;
+  /** @format date */
+  endDate?: string;
+  status?: RequestStatus;
+  /** @format date-time */
+  submitted?: string;
+  decisionNote?: string | null;
+}
+
+export interface CreateHolidayObstacleRequest {
+  holidayRequestId?: string;
+  type?: HolidayObstacleEnum;
+  /** @format date */
+  startDate?: string;
+  /** @format date */
+  endDate?: string;
+}
+
+export interface PendingHolidayObstacle {
+  holidayObstacleId?: string;
+  userName?: string;
+  holidayRequestId?: string;
+  /** @format date */
+  holidayStartDate?: string;
+  /** @format date */
+  holidayEndDate?: string;
+  type?: HolidayObstacleEnum;
+  /** @format date */
+  startDate?: string;
+  /** @format date */
+  endDate?: string;
+  /** @format date-time */
+  submitted?: string;
+}
+
+export interface RejectHolidayRequest {
+  reason?: string;
+}
+
 export interface HolidayRequestSummary {
   requestId?: string;
   /** @format date */
@@ -92,10 +141,6 @@ export interface PendingRequest {
   account?: HolidayAccount;
   /** @format decimal */
   hours?: number;
-}
-
-export interface RejectHolidayRequest {
-  reason?: string;
 }
 
 export interface MainHolidayStatus {
@@ -580,6 +625,118 @@ export class Api<
         method: "GET",
         secure: true,
         format: "json",
+        ...params,
+      }),
+  };
+  holidayObstacle = {
+    /**
+     * No description
+     *
+     * @tags HolidayObstacle
+     * @name HolidayObstacleCreate
+     * @request POST:/api/holiday-obstacles
+     * @secure
+     */
+    holidayObstacleCreate: (
+      data: CreateHolidayObstacleRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayObstacleSummary, any>({
+        path: `/api/holiday-obstacles`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayObstacle
+     * @name HolidayObstacleGetMine
+     * @request GET:/api/holiday-obstacles/mine
+     * @secure
+     */
+    holidayObstacleGetMine: (params: RequestParams = {}) =>
+      this.request<HolidayObstacleSummary[], any>({
+        path: `/api/holiday-obstacles/mine`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayObstacle
+     * @name HolidayObstacleGetPending
+     * @request GET:/api/holiday-obstacles/pending
+     * @secure
+     */
+    holidayObstacleGetPending: (params: RequestParams = {}) =>
+      this.request<PendingHolidayObstacle[], any>({
+        path: `/api/holiday-obstacles/pending`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayObstacle
+     * @name HolidayObstacleGetAll
+     * @request GET:/api/holiday-obstacles/all
+     * @secure
+     */
+    holidayObstacleGetAll: (params: RequestParams = {}) =>
+      this.request<HolidayObstacleSummary[], any>({
+        path: `/api/holiday-obstacles/all`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayObstacle
+     * @name HolidayObstacleApprove
+     * @request POST:/api/holiday-obstacles/{id}/approve
+     * @secure
+     */
+    holidayObstacleApprove: (id: string, params: RequestParams = {}) =>
+      this.request<Blob, any>({
+        path: `/api/holiday-obstacles/${id}/approve`,
+        method: "POST",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags HolidayObstacle
+     * @name HolidayObstacleReject
+     * @request POST:/api/holiday-obstacles/{id}/reject
+     * @secure
+     */
+    holidayObstacleReject: (
+      id: string,
+      data: RejectHolidayRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, any>({
+        path: `/api/holiday-obstacles/${id}/reject`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
         ...params,
       }),
   };

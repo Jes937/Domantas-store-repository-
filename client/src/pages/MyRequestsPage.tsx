@@ -1,8 +1,8 @@
 import { api } from "../api/client";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { HolidayAccount, RequestStatus } from "../api/Api";
-import type { HolidayRequestSummary } from "../api/Api";
+import { HolidayAccount, HolidayObstacleEnum, RequestStatus } from "../api/Api";
+import type { HolidayObstacleSummary, HolidayRequestSummary } from "../api/Api";
 import { useDialog } from "../components/useDialog";
 
 async function errorText(err: unknown, fallback: string) {
@@ -27,15 +27,24 @@ const STATUS_BADGE: Record<RequestStatus, { label: string; className: string }> 
 
 export function MyRequestsPage() {
     const [requests, setRequests] = useState<HolidayRequestSummary[]>([]);
+    const [obstacles, setObstacles] = useState<HolidayObstacleSummary[]>([]);
     const [loading, setLoading] = useState(true);
+    const [obstaclesLoading, setObstaclesLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [obstacleError, setObstacleError] = useState<string | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [cancellingId, setCancellingId] = useState<string | null>(null);
+    const [holidayRequestId, setHolidayRequestId] = useState("");
+    const [obstacleType, setObstacleType] = useState(HolidayObstacleEnum.Illness);
+    const [obstacleStartDate, setObstacleStartDate] = useState("");
+    const [obstacleEndDate, setObstacleEndDate] = useState("");
+    const [submittingObstacle, setSubmittingObstacle] = useState(false);
     const { confirm, dialog } = useDialog();
 
     useEffect(() => {
         void loadRequests();
+        void loadObstacles();
     }, []);
 
     async function loadRequests() {
@@ -50,6 +59,67 @@ export function MyRequestsPage() {
         } finally {
             setLoading(false);
         }
+    }
+
+    async function loadObstacles() {
+        try {
+            const response = await api.holidayObstacle.holidayObstacleGetMine();
+            setObstacles(response.data);
+            setObstacleError(null);
+        } catch {
+            setObstacleError("Could not load holiday obstacle requests.");
+        } finally {
+            setObstaclesLoading(false);
+        }
+    }
+
+    async function submitObstacle(e: FormEvent) {
+        e.preventDefault();
+        setActionError(null);
+        setObstacleError(null);
+        setNotice(null);
+
+        if (!selectedHoliday) {
+            setActionError("Select an approved holiday for this request.");
+            return;
+        }
+
+        if ((selectedHoliday.endDate && obstacleStartDate > selectedHoliday.endDate)
+            || (selectedHoliday.startDate && obstacleEndDate < selectedHoliday.startDate)) {
+            setActionError("The obstacle dates must overlap the approved holiday.");
+            return;
+        }
+
+        setSubmittingObstacle(true);
+
+        try {
+            await api.holidayObstacle.holidayObstacleCreate({
+                holidayRequestId,
+                type: obstacleType,
+                startDate: obstacleStartDate,
+                endDate: obstacleEndDate,
+            });
+            setNotice("Holiday obstacle reported. It is waiting for approval.");
+            setHolidayRequestId("");
+            setObstacleStartDate("");
+            setObstacleEndDate("");
+            await loadObstacles();
+        } catch (err) {
+            setActionError(await errorText(err, "Could not submit the holiday obstacle request."));
+        } finally {
+            setSubmittingObstacle(false);
+        }
+    }
+
+    function toggleObstacleForm(requestId?: string) {
+        if (!requestId) return;
+
+        setHolidayRequestId(current => current === requestId ? "" : requestId);
+        setObstacleStartDate("");
+        setObstacleEndDate("");
+        setObstacleType(HolidayObstacleEnum.Illness);
+        setActionError(null);
+        setNotice(null);
     }
 
     async function cancel(request: HolidayRequestSummary) {
@@ -84,6 +154,9 @@ export function MyRequestsPage() {
         return !!startDate && startDate <= new Date().toLocaleDateString("sv-SE");
     }
 
+    const approvedHolidays = requests.filter(request => request.status === RequestStatus.Approved);
+    const selectedHoliday = approvedHolidays.find(request => request.requestId === holidayRequestId);
+
     return (
         <section>
             {dialog}
@@ -97,6 +170,7 @@ export function MyRequestsPage() {
 
             {error && <p className="alert" role="alert">{error}</p>}
             {actionError && <p className="alert" role="alert">{actionError}</p>}
+            {obstacleError && <p className="alert" role="alert">{obstacleError}</p>}
             {notice && <p className="notice" role="status">{notice}</p>}
 
             <div className="card" style={{ padding: 0, overflowX: "auto" }}>
@@ -116,6 +190,7 @@ export function MyRequestsPage() {
                             <th>Account</th>
                             <th>Hours</th>
                             <th>Status</th>
+                            <th>Holiday obstacles</th>
                             <th></th>
                         </tr>
                         </thead>
@@ -123,9 +198,11 @@ export function MyRequestsPage() {
                         {requests.map(request => {
                             const badge = request.status !== undefined ? STATUS_BADGE[request.status] : undefined;
                             const isPending = request.status === RequestStatus.Pending;
+                            const holidayObstacles = obstacles.filter(obstacle => obstacle.holidayRequestId === request.requestId);
 
                             return (
-                                <tr key={request.requestId}>
+                                <Fragment key={request.requestId}>
+                                <tr>
                                     <td>
                                         <strong>{niceDate(request.startDate)}</strong>
                                         <span className="muted"> – {niceDate(request.endDate)}</span>
@@ -136,7 +213,36 @@ export function MyRequestsPage() {
                                     <td>{request.account === HolidayAccount.Week6 ? "6th week" : "Weeks 1–5"}</td>
                                     <td className="mono">{(request.hours ?? 0).toFixed(2)}</td>
                                     <td>{badge && <span className={badge.className}>{badge.label}</span>}</td>
+                                    <td>
+                                        {holidayObstacles.length > 0 ? (
+                                            holidayObstacles.map(obstacle => {
+                                                const obstacleBadge = obstacle.status !== undefined
+                                                    ? STATUS_BADGE[obstacle.status]
+                                                    : undefined;
+                                                return (
+                                                    <div key={obstacle.holidayObstacleId} style={{ marginBottom: 8 }}>
+                                                        <strong>{obstacle.type === HolidayObstacleEnum.Illness ? "Illness" : "Other"}</strong>
+                                                        <div>{niceDate(obstacle.startDate)} – {niceDate(obstacle.endDate)}</div>
+                                                        {obstacleBadge && <span className={obstacleBadge.className}>{obstacleBadge.label}</span>}
+                                                        {obstacle.decisionNote && <div className="request-reason">Reason: {obstacle.decisionNote}</div>}
+                                                    </div>
+                                                );
+                                            })
+                                        ) : request.status === RequestStatus.Approved ? (
+                                            obstaclesLoading ? <small className="muted">Loading…</small> : <span className="muted">None reported</span>
+                                        ) : null}
+                                    </td>
                                     <td style={{ textAlign: "right" }}>
+                                        {request.status === RequestStatus.Approved && (
+                                            <button
+                                                type="button"
+                                                className="btn btn-small"
+                                                disabled={submittingObstacle}
+                                                onClick={() => toggleObstacleForm(request.requestId)}
+                                            >
+                                                {holidayRequestId === request.requestId ? "Close" : "Report obstacle"}
+                                            </button>
+                                        )}
                                         {isPending && !hasStarted(request.startDate) && (
                                             <button
                                                 type="button"
@@ -152,6 +258,52 @@ export function MyRequestsPage() {
                                         )}
                                     </td>
                                 </tr>
+                                {holidayRequestId === request.requestId && (
+                                    <tr>
+                                        <td colSpan={6}>
+                                            <form onSubmit={submitObstacle}>
+                                                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
+                                                    <div className="field">
+                                                        <label htmlFor={`obstacle-type-${request.requestId}`}>Obstacle type</label>
+                                                        <select
+                                                            id={`obstacle-type-${request.requestId}`}
+                                                            value={obstacleType}
+                                                            onChange={(e) => setObstacleType(Number(e.target.value) as HolidayObstacleEnum)}
+                                                        >
+                                                            <option value={HolidayObstacleEnum.Illness}>Illness</option>
+                                                            <option value={HolidayObstacleEnum.Other}>Other</option>
+                                                        </select>
+                                                    </div>
+                                                    <div className="field">
+                                                        <label htmlFor={`obstacle-start-${request.requestId}`}>First obstacle day</label>
+                                                        <input
+                                                            id={`obstacle-start-${request.requestId}`}
+                                                            type="date"
+                                                            value={obstacleStartDate}
+                                                            required
+                                                            onChange={(e) => setObstacleStartDate(e.target.value)}
+                                                        />
+                                                    </div>
+                                                    <div className="field">
+                                                        <label htmlFor={`obstacle-end-${request.requestId}`}>Last obstacle day</label>
+                                                        <input
+                                                            id={`obstacle-end-${request.requestId}`}
+                                                            type="date"
+                                                            value={obstacleEndDate}
+                                                            min={obstacleStartDate || undefined}
+                                                            required
+                                                            onChange={(e) => setObstacleEndDate(e.target.value)}
+                                                        />
+                                                    </div>
+                                                </div>
+                                                <button type="submit" className="btn btn-primary btn-small" disabled={submittingObstacle}>
+                                                    {submittingObstacle ? "Sending…" : "Submit obstacle"}
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                )}
+                                </Fragment>
                             );
                         })}
                         </tbody>
