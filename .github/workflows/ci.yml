@@ -23,7 +23,8 @@ jobs:
 
   # Typecheck + E2E tests (React + Playwright)
   frontend:
-    runs-on: ubuntu-latest
+    # Fixed version: Playwright's browser dependencies fail to install on ubuntu-latest (26.04)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
