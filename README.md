@@ -133,13 +133,23 @@ Use the CSS variables, never hard-coded colours:
 2. Add a route in `client/src/App.tsx`, inside `RequireLogin` if a login is needed.
 3. Add a `NavLink` with `className="sidebar-link"` in `client/src/components/Layout.tsx`, under the right role section.
 
-### Planned pages (placeholders)
-`/my-requests`, `/team-calendar` and `/rules` currently show `ComingSoonPage`. Replace them in `App.tsx` when the feature is built.
+### Sustainability
+We made a test using lighthouse when we were around halfway done with the project. You can see the result of the Lighthouse test at `docs/before-overview.png`, and you can also see the final result of 
+
+### State of the project
+The current state of the project is that all the requirements that the customer have made is fulfilled, and that all backlog items are done. There aren't any known bugs in the program, there may be unknowns.
+
+### Further work
+Right now there aren't any big features we can think about adding. If we had more time we would have looked into optimizing the code and seen if we could work on the big O notation.
+We want to look into more sustainable code.
+
+### Github
+You can see the progress of our project at `` 
 
 ### Disclosure for use of AI
 
-AI have been used to make this program work. It have been used to generate some methods in all files, but all the code have been checked by us before we have put it in the project. 
-When there was some code we didn't understnad we got it to make it more simple, and make it explain the code.
-That way it helped us getting a better understanding of the code that is in our program.
+AI has been used to make this program work. It has been used to generate some methods in all files, but all the code has been checked by us before we put it in the project. 
+When there was code we didn't understand we used AI to make it more simple, and have it explain the code.
+That way it helped us get a better understanding of the code in our program.
 
-The way we have used AI in our brainstorming is that, we first went through the project requirements and made the backlog ourselves. Then we feed it to the AI and see if there was any points we had missed or misunderstood a point. 
+The way we have used AI in our brainstorming is that, we first went through the project requirements and made the backlog ourselves. Then we fed it to the AI and see if there were any points we had missed or misunderstood a point. 
