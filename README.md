@@ -134,22 +134,22 @@ Use the CSS variables, never hard-coded colours:
 3. Add a `NavLink` with `className="sidebar-link"` in `client/src/components/Layout.tsx`, under the right role section.
 
 ### Sustainability
-We made a test using lighthouse when we were around halfway done with the project. You can see the result of the Lighthouse test at `docs/before-overview.png`, and you can also see the final result of 
+We made a test using lighthouse when we were around halfway done with the project. You can see the result of the Lighthouse test at `docs/before-overview.png`. You can also see the final result of our project sustainability at `docs/`.
 
 ### State of the project
-The current state of the project is that all the requirements that the customer have made is fulfilled, and that all backlog items are done. There aren't any known bugs in the program, there may be unknowns.
+The current state of the project is that all the requirements the customer have made are fulfilled, and that all backlog items are done. There aren't any known bugs in the program, there may be unknowns.
 
 ### Further work
-Right now there aren't any big features we can think about adding. If we had more time we would have looked into optimizing the code and seen if we could work on the big O notation.
-We want to look into more sustainable code.
+Right now there aren't any big features we can think of adding. If we had more time we would have looked into optimizing the code and seen if we could work on the big O notation.
+We also want to look into more sustainable code.
 
 ### Github
 You can see the progress of our project at `` 
 
 ### Disclosure for use of AI
 
-AI has been used to make this program work. It has been used to generate some methods in all files, but all the code has been checked by us before we put it in the project. 
-When there was code we didn't understand we used AI to make it more simple, and have it explain the code.
-That way it helped us get a better understanding of the code in our program.
+AI has been used to make this program work. It has been used to generate some methods throughout all files, but all code has been checked by us before we put it in the project. 
+When there was code we didn't understand we used AI to simplify and explain the code for us.
+Ths way it has helped us get a better understanding of the code in our project.
 
-The way we have used AI in our brainstorming is that, we first went through the project requirements and made the backlog ourselves. Then we fed it to the AI and see if there were any points we had missed or misunderstood a point. 
+We used AI in our brainstorming when we first went through the project requirements, and made the backlog. We then fed it to the AI to see if there were any points we had missed or misunderstood. 
