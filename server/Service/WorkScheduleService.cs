@@ -110,7 +110,9 @@ public class WorkScheduleService
         var first = new DateOnly(year, month, 1);
         var last = first.AddMonths(1).AddDays(-1);
 
-        var users = await _db.GetTable<UserDB>().ToListAsync();
+        var users = await _db.GetTable<UserDB>()
+            .Where(u => u.StartDate <= last && (u.EndDate == null || u.EndDate >= first))
+            .ToListAsync();
 
         var holidays = await _db.GetTable<HolidayRequestDB>()
             .Where(r => r.Status == RequestStatus.Approved

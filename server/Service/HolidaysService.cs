@@ -40,14 +40,6 @@ public class HolidaysService
         var holidays = await _db.GetTable<HolidaysDB>().ToListAsync(ct);
         return holidays;
     }
-
-    public async Task<List<HolidaysDB>> GetHolidaysInRange(DateOnly startDate, DateOnly endDate,
-        CancellationToken ct = default)
-    {
-        var holidays = await _db.GetTable<HolidaysDB>().Where(e => e.HolidayDate.Between(startDate, endDate))
-            .ToListAsync(ct);
-        return holidays;
-    }
     
     public async Task<HolidaysDB> DeleteHoliday(string id, CancellationToken ct = default)
     {

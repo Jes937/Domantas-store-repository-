@@ -26,11 +26,11 @@ public class ScheduleChangeService(UserDataBase db)
 
         await using var transaction = await db.BeginTransactionAsync();
 
-        if (previous != null && WeeklyHours(previous) > 0 && WeeklyHours(previous) != WeeklyHours(change))
+        if (previous != null && previous.WeeklyHours > 0 && previous.WeeklyHours != change.WeeklyHours)
         {
             var day = change.EffectiveFrom;
-            var oldWeek = WeeklyHours(previous);
-            var newWeek = WeeklyHours(change);
+            var oldWeek = previous.WeeklyHours;
+            var newWeek = change.WeeklyHours;
             var note = $"Schedule change {day:yyyy-MM-dd}: {oldWeek:0.##} -> {newWeek:0.##} h/week";
 
             var entries = await db.GetTable<LedgerEntriesDB>().Where(e => e.UserId == change.UserId).ToListAsync();
@@ -97,7 +97,4 @@ public class ScheduleChangeService(UserDataBase db)
         
         await transaction.CommitAsync();
     }
-
-    private static decimal WeeklyHours(DatesDB s) =>
-        s.Monday + s.Tuesday + s.Wednesday + s.Thursday + s.Friday + s.Saturday + s.Sunday;
 }

@@ -17,14 +17,11 @@ public class UserService
         _passwordHasher = passwordHasher;
     }
 
-    public async Task<UserSummary> CreateuserAsync(
+    public async Task<UserSummary> CreateUserAsync(
         string username,
         string password,
         string email,
         Roles role,
-        //Idea of what we could at as a security feature
-        //string passwordQuestion,
-        //string passwordAnswer,
         CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(username);

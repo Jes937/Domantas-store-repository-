@@ -22,7 +22,16 @@ public static class HolidayNotice
         start.Year == end.Year
         && start.Month >= 5
         && end.Month <= 9
-        && end.DayNumber - start.DayNumber >= 14;
+        && WorkingDays(start, end) >= 15;
+
+    private static int WorkingDays(DateOnly start, DateOnly end)
+    {
+        var days = 0;
+        for (var day = start; day <= end; day = day.AddDays(1))
+            if (day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+                days++;
+        return days;
+    }
 
     public static bool MainHolidayPlanned(IEnumerable<HolidayRequestDB> requests, int year) =>
         requests.Any(r => (r.Status == RequestStatus.Pending || r.Status == RequestStatus.Approved)

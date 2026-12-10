@@ -15,14 +15,14 @@ public class HolidayNoticeTests
             new()
             {
                 ParameterId = "1",
-                RuleKey = "MainHolidayNoticeMonths",
+                RuleKey = RuleKeys.NoticeMonthsMainHoliday,
                 Value = 3,
                 EffectiveFrom = new DateOnly(2020, 1, 1)
             },
             new()
             {
                 ParameterId = "2",
-                RuleKey = "OtherHolidayNoticeMonths",
+                RuleKey = RuleKeys.NoticeMonthsOtherHoliday,
                 Value = 1,
                 EffectiveFrom = new DateOnly(2020, 1, 1)
             }

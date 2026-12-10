@@ -6,17 +6,6 @@
      public string? Start { get; set; }
      public string? End { get; set; }
 
-     // Hours worked that day, 0 for a day off or an invalid range
-     public decimal HoursWorked()
-     {
-         if (!TryParse(Start, out var start) || !TryParse(End, out var end) || end <= start)
-         {
-             return 0;
-         }
-
-         return (decimal)(end - start).TotalHours;
-     }
-
      // Returns an error message, or null if the day is valid
      public string? Validate(string dayName)
      {
@@ -60,11 +49,6 @@
          DayOfWeek.Saturday => Saturday,
          _ => Sunday,
      };
-
-     public decimal TotalHours() =>
-         Monday.HoursWorked() + Tuesday.HoursWorked() + Wednesday.HoursWorked() +
-         Thursday.HoursWorked() + Friday.HoursWorked() + Saturday.HoursWorked() +
-         Sunday.HoursWorked();
 
      // First error found, or null if the whole week is valid
      public string? Validate() =>

@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Infrastructure;
 using Infrastructure.DTOS;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

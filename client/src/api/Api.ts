@@ -1025,32 +1025,6 @@ export class Api<
         secure: true,
         ...params,
       }),
-
-    /**
-     * No description
-     *
-     * @tags Holidays
-     * @name HolidaysGetHolidaysInRange
-     * @request GET:/api/holidays/Range
-     * @secure
-     */
-    holidaysGetHolidaysInRange: (
-      query?: {
-        /** @format date */
-        from?: string;
-        /** @format date */
-        to?: string;
-      },
-      params: RequestParams = {},
-    ) =>
-      this.request<HolidaysDB[], any>({
-        path: `/api/holidays/Range`,
-        method: "GET",
-        query: query,
-        secure: true,
-        format: "json",
-        ...params,
-      }),
   };
   rules = {
     /**
