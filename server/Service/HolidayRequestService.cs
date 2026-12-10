@@ -55,20 +55,11 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
             var weeklyHours = HolidayCalculator.HoursFor(
                 request.StartDate, request.StartDate.AddDays(6), schedules, daysOff,list);
 
-            // Holiday debt is allowed
-            if (afterAtStart < -weeklyHours)
-                throw new ArgumentException(
-                    $"Holiday debt cannot exceed 1 week ({weeklyHours:0.##} hours). " +
-                    $"This request would leave you at {afterAtStart:0.##} hours.");
-
-
             var yearEnd = HolidayYear.EndOf(request.StartDate);
             var afterAtYearEnd = await BalanceOn(yearEnd) - hours;
 
-            if (afterAtYearEnd < 0)
-                throw new ArgumentException(
-                    $"Holiday balance must be 0 or higher on {yearEnd:d MMM yyyy}. " +
-                    $"After this request you would have {afterAtYearEnd:0.##} hours.");
+            // Holiday debt is allowed, but max one week and 0 or more at year end
+            HolidayDebt.Check(afterAtStart, weeklyHours, afterAtYearEnd, yearEnd);
         }
         else if (afterAtStart < 0)
         {
