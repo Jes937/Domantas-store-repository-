@@ -67,6 +67,7 @@ public class DatesDB
     [NotColumn] public decimal Friday => HoursBetween(FridayStart, FridayEnd);
     [NotColumn] public decimal Saturday => HoursBetween(SaturdayStart, SaturdayEnd);
     [NotColumn] public decimal Sunday => HoursBetween(SundayStart, SundayEnd);
+    [NotColumn] public decimal WeeklyHours => Monday + Tuesday + Wednesday + Thursday + Friday + Saturday + Sunday;
 
     private static decimal HoursBetween(string? start, string? end)
     {

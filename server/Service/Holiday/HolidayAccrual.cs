@@ -7,8 +7,7 @@ public static class HolidayAccrual
 {
     public static decimal MonthlyHours(DatesDB schedule, HolidayAccount account, RuleSet rules, DateOnly accrualDate)
     {
-        var weeklyHours = schedule.Monday + schedule.Tuesday + schedule.Wednesday
-                          + schedule.Thursday + schedule.Friday + schedule.Saturday + schedule.Sunday;
+        var weeklyHours = schedule.WeeklyHours;
 
         var weeksPerYear = rules.Get(
             account == HolidayAccount.Week1To5 ? RuleKeys.Week1To5WeeksPerYear : RuleKeys.Week6WeeksPerYear,

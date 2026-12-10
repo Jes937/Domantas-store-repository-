@@ -31,7 +31,7 @@ public class TransferService(UserDataBase db, BalanceService balanceService)
             .FirstOrDefaultAsync()
             ?? throw new InvalidOperationException("You don't have a work schedule yet");
 
-        var oneWeek = schedule.Monday + schedule.Tuesday + schedule.Wednesday + schedule.Thursday + schedule.Friday;
+        var oneWeek = schedule.WeeklyHours;
 
         // Already approved transfers this holiday year (1 Sep - 31 Aug) count towards the one week
         var yearStart = new DateTime(today.Month >= 9 ? today.Year : today.Year - 1, 9, 1);

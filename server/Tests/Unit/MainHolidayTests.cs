@@ -24,4 +24,11 @@ public class MainHolidayTests
         var request = new[] { Request(new DateOnly(2027, 7, 5), new DateOnly(2027, 7, 9)) };
         Assert.False(HolidayNotice.MainHolidayPlanned(request, 2027));
     }
+
+    [Fact]
+    public void TwoWeeksAndOneDay_IsNotMainHoliday()
+    {
+        var request = new[] { Request(new DateOnly(2027, 7, 5), new DateOnly(2027, 7, 19)) };
+        Assert.False(HolidayNotice.MainHolidayPlanned(request, 2027));
+    }
 }

@@ -27,12 +27,6 @@ public record PendingRequest(
     decimal Hours,
     bool CancelRequested);
 
-public record TeamHolidayCalendarItem(
-    string UserName,
-    DateOnly StartDate,
-    DateOnly EndDate
-);
-
 public record RejectHolidayRequest(
     string Reason
 );

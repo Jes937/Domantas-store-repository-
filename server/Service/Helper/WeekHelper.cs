@@ -1,6 +1,4 @@
-﻿
-using System.Globalization;
-using System.Runtime.InteropServices.JavaScript;
+﻿using System.Globalization;
 
 namespace Service.Helper;
 

@@ -16,7 +16,7 @@ public class HolidaysController(HolidaysService holidaysService, AuditService au
 
     [HttpPost]
     [Authorize(Roles = "SystemOwner")]
-    public async Task<ActionResult<HolidaysDB>> create([FromBody] CreateHolidaysRequest request)
+    public async Task<ActionResult<HolidaysDB>> Create([FromBody] CreateHolidaysRequest request)
     {
         try
         {
@@ -59,14 +59,6 @@ public class HolidaysController(HolidaysService holidaysService, AuditService au
     public async Task<ActionResult<List<HolidaysDB>>> GetHolidays()
     {
         var holidays = await holidaysService.GetHolidays();
-        return Ok(holidays);
-    }
-
-    [HttpGet("Range")]
-    [Authorize(Roles = "SystemOwner")]
-    public async Task<ActionResult<List<HolidaysDB>>> GetHolidaysInRange( DateOnly from, DateOnly to)
-    {
-        var holidays = await holidaysService.GetHolidaysInRange(from, to);
         return Ok(holidays);
     }
 }

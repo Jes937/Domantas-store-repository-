@@ -10,9 +10,12 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
 {
     public async Task<HolidayRequestSummary> CreateAsync(string userId, CreateHolidayRequest request)
     {
-        var list = db.GetTable<HolidaysDB>().Where(e => e.HolidayDate.Between(request.StartDate, request.EndDate)).ToList();
         if (request.EndDate < request.StartDate)
             throw new ArgumentException("End date must be on or after start date");
+        
+        var list = await db.GetTable<HolidaysDB>()
+            .Where(e => e.HolidayDate.Between(request.StartDate, request.EndDate))
+            .ToListAsync();
 
         var rules = await ruleService.LoadAsync();
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -28,10 +31,9 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
 
         if (schedules.Count == 0)
             throw new InvalidOperationException("You don't have a work schedule yet");
+        
 
-        var daysOff = new List<DateOnly>();
-
-        var hours = HolidayCalculator.HoursFor(request.StartDate, request.EndDate, schedules, daysOff, list);
+        var hours = HolidayCalculator.HoursFor(request.StartDate, request.EndDate, schedules, [], list);
 
         if (hours == 0)
             throw new ArgumentException("The chosen days are not working days");
@@ -53,7 +55,7 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
         {
             // 1 week = this employee's own week
             var weeklyHours = HolidayCalculator.HoursFor(
-                request.StartDate, request.StartDate.AddDays(6), schedules, daysOff,list);
+                request.StartDate, request.StartDate.AddDays(6), schedules, [],list);
 
             var yearEnd = HolidayYear.EndOf(request.StartDate);
             var afterAtYearEnd = await BalanceOn(yearEnd) - hours;
@@ -202,7 +204,7 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
 
         throw new InvalidOperationException(request.Status switch
         {
-            RequestStatus.Approved => "Approved holiday can't be cancelled here. Ask the accountant to cancel it.",
+            RequestStatus.Approved => "Approved holiday can't be cancelled here. Use \"Ask to cancel\" instead.",
             RequestStatus.Cancelled => "This request is already cancelled.",
             _ => "This request has already been decided."
         });
@@ -220,8 +222,7 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
             throw new ArgumentException(
                 "Only approved requests can be cancelled.");
         
-        if (await db.GetTable<HolidayObstacleDB>().AnyAsync(x => x.HolidayRequestId == requestId
-                                                                 && (x.Status == RequestStatus.Pending || x.Status == RequestStatus.Approved)))
+        if (await HasActiveObstacleAsync(requestId))
             throw new ArgumentException("This holiday has a holiday obstacle and can't be cancelled.");
 
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -275,8 +276,7 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
         if (request.CancelRequested)
             throw new InvalidOperationException("You have already asked to cancel this holiday.");
 
-        if (await db.GetTable<HolidayObstacleDB>().AnyAsync(x => x.HolidayRequestId == requestId
-                                                                 && (x.Status == RequestStatus.Pending || x.Status == RequestStatus.Approved)))
+        if (await HasActiveObstacleAsync(requestId))
             throw new InvalidOperationException("This holiday has a holiday obstacle and can't be cancelled.");
 
         await db.GetTable<HolidayRequestDB>()
@@ -315,22 +315,6 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
             .ToListAsync();
     }
 
-    public async Task<List<TeamHolidayCalendarItem>> GetCalendarAsync()
-    {
-        return await (
-                from r in db.GetTable<HolidayRequestDB>()
-                join u in db.GetTable<UserDB>()
-                    on r.UserId equals u.UserId
-                where r.Status == RequestStatus.Approved
-                orderby r.StartDate
-                select new TeamHolidayCalendarItem(
-                    u.UserName,
-                    r.StartDate,
-                    r.EndDate
-                ))
-            .ToListAsync();
-    }
-
     public async Task<MainHolidayStatus> GetMainHolidayAsync(string userId)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -342,4 +326,7 @@ public class HolidayRequestService(UserDataBase db, BalanceService balanceServic
 
         return new MainHolidayStatus(year, HolidayNotice.MainHolidayPlanned(requests, year));
     }
+    
+    private Task<bool> HasActiveObstacleAsync(string requestId) => 
+        db.GetTable<HolidayObstacleDB>().AnyAsync(x => x.HolidayRequestId == requestId && (x.Status == RequestStatus.Pending || x.Status == RequestStatus.Approved));
 }

@@ -12,18 +12,6 @@ namespace API.Controllers;
 [Authorize]
 public class UserController(UserService userService, AuditService auditService) : ControllerBase
 {
-    // Role of the logged-in user from JWT token
-    private Roles CurrentRole =>
-        Enum.TryParse<Roles>(
-            User.FindFirst("role")?.Value,
-            true,
-            out var role)
-            ? role
-            : Roles.Employee;
-
-    // Admin can manage everyone
-    private bool CanManage(Roles targetRole) =>
-        CurrentRole == Roles.SystemOwner;
     
     private string CurrentUserId => User.FindFirst(ClaimTypes.NameIdentifier)!.Value;
 
@@ -31,12 +19,9 @@ public class UserController(UserService userService, AuditService auditService) 
     [Authorize(Roles = "SystemOwner")]
     public async Task<ActionResult<UserSummary>> Create([FromBody] CreateUserRequest request)
     {
-        if (!CanManage(request.Role))
-            return Forbid();
-
         try
         {
-            var user = await userService.CreateuserAsync(
+            var user = await userService.CreateUserAsync(
                 request.UserName,
                 request.Password,
                 request.Email,
@@ -69,9 +54,6 @@ public class UserController(UserService userService, AuditService auditService) 
         if (id == CurrentUserId)
             return BadRequest("You can't deactivate your own account.");
 
-        if (!CanManage(target.Role))
-            return Forbid();
-
         await userService.DeleteUserAsync(id);
         await auditService.LogAsync(CurrentUserId, "Deactivated user", target.Email);
         return NoContent();
@@ -84,9 +66,6 @@ public class UserController(UserService userService, AuditService auditService) 
         var target = await userService.GetUserAsync(id);
         if (target is null)
             return NotFound();
-
-        if (!CanManage(target.Role))
-            return Forbid();
 
         try
         {
@@ -117,10 +96,6 @@ public class UserController(UserService userService, AuditService auditService) 
         
         if (id == CurrentUserId && role != target.Role)
             return BadRequest("You can't change your own role.");
-
-        // Check both the current role and the new role
-        if (!CanManage(target.Role) || !CanManage(role))
-            return Forbid();
 
         try
         {
