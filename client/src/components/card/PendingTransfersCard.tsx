@@ -1,12 +1,7 @@
 import { useEffect, useState } from "react";
-import { api } from "../../api/client.ts";
+import { api, errorText } from "../../api/client.ts";
 import type { PendingTransfer } from "../../api/Api.ts";
 import { useDialog } from "../useDialog.tsx";
-
-// Reads the error message the API sends back
-async function errorText(err: unknown, fallback: string) {
-    return err instanceof Response ? await err.text() : fallback;
-}
 
 // "2026-12-03T10:15:00Z" -> "3 Dec 2026"
 function niceDate(iso?: string) {

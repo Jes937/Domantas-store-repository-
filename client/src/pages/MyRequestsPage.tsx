@@ -1,13 +1,9 @@
-import { api } from "../api/client";
+import { api, errorText } from "../api/client";
 import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { HolidayAccount, HolidayObstacleEnum, RequestStatus } from "../api/Api";
 import type { HolidayObstacleSummary, HolidayRequestSummary } from "../api/Api";
 import { useDialog } from "../components/useDialog";
-
-async function errorText(err: unknown, fallback: string) {
-    return err instanceof Response ? await err.text() : fallback;
-}
 
 // "2026-12-21" -> "Mon 21 Dec 2026"
 function niceDate(iso?: string) {
