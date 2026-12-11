@@ -1,4 +1,4 @@
-app = 'dit-client-navn'
+app = 'businessesbjerg'
 primary_region = 'arn'
 
 [build]
