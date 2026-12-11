@@ -9,17 +9,10 @@ using API.Jobs;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Database
-DataOptions dbOptions;
-if (builder.Configuration["DB"] != null)
-{
-    dbOptions = new DataOptions().UsePostgreSQL(builder.Configuration["DB"]);
-}
-else
-{
-    dbOptions = new DataOptions().UseSQLite(
-        builder.Configuration["DB"] ?? "Data Source=holiday.db");
-}
+var postgres = builder.Configuration["Postgres"];
+var dbOptions = postgres != null
+    ? new DataOptions().UsePostgreSQL(postgres)
+    : new DataOptions().UseSQLite(builder.Configuration["DB"] ?? "Data Source=holiday.db");
 
 
 builder.Services.AddSingleton(new DataOptions<UserDataBase>(dbOptions));
