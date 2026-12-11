@@ -26,3 +26,7 @@ export const api = new Api({
         return { headers: { Authorization: `Bearer ${token}` } };
     },
 });
+
+export async function errorText(err: unknown, fallback: string) {
+    return err instanceof Response ? await err.text() : fallback;
+}

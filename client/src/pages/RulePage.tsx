@@ -1,13 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api/client";
 
-import type {
-    RuleParameterDto,
-    RuleVersionDto
-} from "../api/Api";
+import type { RuleParameterDto } from "../api/Api";
 
 type Rule = RuleParameterDto;
-type Version = RuleVersionDto;
 // The only place that touches the generated client; adjust here if yours doesn't wrap results in `.data`.
 const rulesApi = {
     list: async (): Promise<Rule[]> => (await api.rules.rulesGet()).data,

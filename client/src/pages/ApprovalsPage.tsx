@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { api } from "../api/client";
+import { api, errorText } from "../api/client";
 
 import { HolidayAccount, HolidayObstacleEnum, RequestStatus, type HolidayObstacleSummary, type PendingHolidayObstacle, type PendingRequest } from "../api/Api";
 import { PendingTransfersCard } from "../components/card/PendingTransfersCard";
@@ -12,11 +12,6 @@ const OBSTACLE_STATUS_BADGE: Record<RequestStatus, { label: string; className: s
     [RequestStatus.Rejected]: { label: "Rejected", className: "badge badge-rejected" },
     [RequestStatus.Cancelled]: { label: "Cancelled", className: "badge badge-neutral" },
 };
-
-// Shows the server's message when it sends one
-async function errorText(err: unknown, fallback: string) {
-    return err instanceof Response ? await err.text() : fallback;
-}
 
 export function ApprovalsPage() {
     const [requests, setRequests] = useState<PendingRequest[]>([]);

@@ -1,4 +1,4 @@
-import {api} from "../api/client.ts";
+import {api, errorText} from "../api/client.ts";
 import {type FormEvent, useEffect, useState} from "react";
 import type {HolidaysDB} from "@/api/Api.ts";
 import { useDialog } from "../components/useDialog";
@@ -47,8 +47,8 @@ export function HolidaysPage() {
         try {
             await api.holidays.holidaysDelete(holiday.holidayID!);
             setHolidays(current => current.filter(h => h.holidayID !== holiday.holidayID));
-        } catch (error: any) {
-            setError(typeof error.error === "string" ? error.error : "Failed to delete holiday.");
+        } catch (err) {
+            setError(await errorText(err, "Failed to delete holiday"));
         }
     }
 
@@ -65,8 +65,8 @@ export function HolidaysPage() {
             setName("");
             setDate("");
         }
-        catch (error: any) {
-            setError(typeof error.error === "string" ? error.error : "Failed to create holiday.")
+        catch (err) {
+            setError(await errorText(err, "Failed to create holiday."));
         }
         finally {
             setSubmitRunning(false);
@@ -104,7 +104,7 @@ export function HolidaysPage() {
             <div className="card">
                 <div className="overview-card-head">
                     <h2>Registered holidays</h2>
-                    <span className="muted">{holidays.length} holidays</span>
+                    <span className="muted">{holidays.length} {holidays.length === 1 ? "holiday" : "holidays"}</span>
                 </div>
                 <table className="table">
                     <thead>
