@@ -97,6 +97,7 @@ export function Layout() {
                                 {isSystemOwner ? "System" : "Accounting"}
                             </span>
                             <NavLink to="/employees" className="sidebar-link">Employees</NavLink>
+                            <NavLink to="/balances" className="sidebar-link">Balances</NavLink>
                             <NavLink to="/activity-log" className="sidebar-link">Activity log</NavLink>
                             {isAccountant && (
                                 <NavLink to="/approvals" className="sidebar-link">

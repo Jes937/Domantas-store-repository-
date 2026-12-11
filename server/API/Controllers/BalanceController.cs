@@ -16,4 +16,11 @@ public class BalanceController(BalanceService balanceService) : ControllerBase
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)!.Value;
         return Ok(await balanceService.GetAsync(userId, date));
     }
+
+    [HttpGet("all")]
+    [Authorize(Roles = "Accountant,SystemOwner")]
+    public async Task<ActionResult<List<EmployeeBalance>>> GetAll()
+    {
+        return Ok(await balanceService.GetAllAsync());
+    }
 }

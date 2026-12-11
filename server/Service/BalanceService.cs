@@ -8,6 +8,14 @@ namespace Service;
 
 public record AccountBalance(HolidayAccount Account, decimal Hours, DateOnly? ExpiresOn, decimal ExpiringHours);
 
+public record EmployeeBalance(
+    string UserId,
+    string UserName,
+    bool IsActive,
+    DateOnly? EndDate,
+    AccountBalance Week1To5,
+    AccountBalance Week6);
+
 public class BalanceService(UserDataBase db, RuleParameterService ruleService)
 {
     public async Task<List<AccountBalance>> GetAsync(string userId, DateOnly? date = null)
@@ -39,5 +47,26 @@ public class BalanceService(UserDataBase db, RuleParameterService ruleService)
                 ? new AccountBalance(account, hours, next.Entry?.ExpiresOn, next.Left)
                 : new AccountBalance(account, hours, null, 0);
         }
+    }
+
+    public async Task<List<EmployeeBalance>> GetAllAsync()
+    {
+        var users = await db.GetTable<UserDB>().OrderBy(u => u.UserName).ToListAsync();
+        var result = new List<EmployeeBalance>();
+
+        foreach (var user in users)
+        {
+            var balance = await GetAsync(user.UserId);
+            
+            result.Add(new EmployeeBalance(
+                user.UserId,
+                user.UserName,
+                user.IsActive,
+                user.EndDate,
+                balance.Single(b => b.Account == HolidayAccount.Week1To5),
+                balance.Single(b => b.Account == HolidayAccount.Week6)));
+        }
+
+        return result;
     }
 }
