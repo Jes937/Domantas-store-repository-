@@ -60,6 +60,16 @@ export interface AccountBalance {
   expiringHours?: number;
 }
 
+export interface EmployeeBalance {
+  userId?: string;
+  userName?: string;
+  isActive?: boolean;
+  /** @format date */
+  endDate?: string | null;
+  week1To5?: AccountBalance;
+  week6?: AccountBalance;
+}
+
 export interface HealthResponse {
   status?: string;
   /** @format date-time */
@@ -607,6 +617,23 @@ export class Api<
         path: `/api/balance`,
         method: "GET",
         query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Balance
+     * @name BalanceGetAll
+     * @request GET:/api/balance/all
+     * @secure
+     */
+    balanceGetAll: (params: RequestParams = {}) =>
+      this.request<EmployeeBalance[], any>({
+        path: `/api/balance/all`,
+        method: "GET",
         secure: true,
         format: "json",
         ...params,
