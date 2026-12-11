@@ -1,11 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api } from "../../api/client.ts";
+import { api, errorText } from "../../api/client.ts";
 import { RequestStatus, type TransferRequestSummary } from "../../api/Api.ts";
-
-// Reads the error message the API sends back (e.g. "You can transfer at most one week")
-async function errorText(err: unknown, fallback: string) {
-    return err instanceof Response ? await err.text() : fallback;
-}
 
 // Coloured label for each status (same badges as My requests)
 const STATUS_BADGE: Record<RequestStatus, { label: string; className: string }> = {
@@ -45,7 +40,6 @@ export function TransferCard({ maxHours }: { maxHours: number }) {
             setHours("");
             await loadTransfers();
         } catch (err) {
-            console.error(err);
             setError(await errorText(err, "Could not send the transfer request."));
         } finally {
             setBusy(false);
