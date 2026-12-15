@@ -37,6 +37,11 @@ bun run generate-client
 ```
 Don't edit `client/src/api/Api.ts` by hand.
 
+## deploy version
+
+- swagger link: https://businessesbjerg-api.fly.dev/swagger
+- app link: https://businessesbjerg.fly.dev/
+
 ## Running tests
 
 **Unit + integration (xUnit)**
