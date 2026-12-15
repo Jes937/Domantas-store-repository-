@@ -5,6 +5,9 @@ import index from "./index.html";
 const server = serve({
   port:3000,
   routes: {
+    "/robots.txt": new Response("User-agent: *\nAllow: /\n", {
+      headers: { "Content-Type": "text/plain" },
+    }),
     //Send all routes to React Router
     "/*": index,
   },

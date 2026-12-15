@@ -134,7 +134,25 @@ Use the CSS variables, never hard-coded colours:
 3. Add a `NavLink` with `className="sidebar-link"` in `client/src/components/Layout.tsx`, under the right role section.
 
 ### Sustainability
-We made a test using lighthouse when we were around halfway done with the project. You can see the result of the Lighthouse test at `docs/before-overview.png`. You can also see the final result of our project sustainability at `docs/`.
+We tested the Overview page with Lighthouse (desktop, incognito, logged in as employee, `bun run start`).
+"Before" is main from 30 Nov (commit e345b40), "after" is the same page with our fixes.
+ 
+| | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| Before (30 Nov) | 99 | 96 | 100 | 82 |
+| After (14 Dec) | 98 | 100 | 100 | 100 |
+ 
+![Lighthouse before](docs/Lighthouse/before-overview.png)
+![Lighthouse after](docs/Lighthouse/after-overview.png)
+ 
+What we changed:
+- Added a meta description and `lang="en"` in index.html (SEO)
+- Added robots.txt (SEO)
+- Added an aria-label on the holiday year progress bar (accessibility)
+- Preconnect to Google Fonts, so the text shows faster
+ 
+Performance was already high, 99 vs 98 is just normal variation between runs.
+Our first Lighthouse test (`docs/Lighthouse/before-overview-dev-30nov.html`) was made on the dev server (`bun run dev`) and gave 73 in Performance, because dev mode runs hot reload and React in development mode. So we measured both before and after in production mode to compare them fairly.
 
 ### State of the project
 The current state of the project is that all the requirements the customer have made are fulfilled, and that all backlog items are done. There aren't any known bugs in the program, there may be unknowns.

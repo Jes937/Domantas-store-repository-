@@ -32,7 +32,7 @@ export function HolidayYearCard() {
                 <span className="year-card-title">Holiday year {year.label}</span>
                 <span className="year-card-percent">{year.percent}%</span>
             </div>
-            <div className="year-card-bar" role="progressbar" aria-valuenow={year.percent} aria-valuemin={0} aria-valuemax={100}>
+            <div className="year-card-bar" role="progressbar" aria-label="Holiday year progress" aria-valuenow={year.percent} aria-valuemin={0} aria-valuemax={100}>
                 <div style={{ width: `${year.percent}%` }} />
             </div>
             <span className="year-card-sub">{year.monthsEarned} of 12 months earned · ends 31 Aug</span>
